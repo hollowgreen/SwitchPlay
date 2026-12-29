@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b192b"/><stop offset=".49" stop-color="#101f35"/><stop offset="1" stop-color="#081526"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".86" cy=".88" r=".83">
+      <stop stop-color="#175080" stop-opacity=".7"/><stop offset=".58" stop-color="#122c4e" stop-opacity=".3"/><stop offset="1" stop-color="#0b1324" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#063247" stop-opacity=".05"/><stop offset=".65" stop-color="#156a98" stop-opacity=".34"/><stop offset="1" stop-color="#23a9dc" stop-opacity=".44"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2=".8">
+      <stop stop-color="#236b9d" stop-opacity=".42"/><stop offset="1" stop-color="#164366" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#4fcaf0" stop-opacity=".04"/><stop offset=".68" stop-color="#49b7e6" stop-opacity=".45"/><stop offset="1" stop-color="#86e4ff" stop-opacity=".65"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#base)" d="M0 0h1280v720H0z"/>
+  <path fill="url(#light)" d="M0 0h1280v720H0z"/>
+  <path fill="url(#top)" d="M0 0h500C333 42 229 91 155 158 88 219 55 292 0 411z"/>
+  <path fill="none" stroke="#65c2f0" stroke-opacity=".13" d="M0 337C61 190 167 74 463 0" stroke-width="1.5"/>
+  <path fill="none" stroke="#65c2f0" stroke-opacity=".07" d="M0 357C72 204 181 85 493 0" stroke-width="1"/>
+  <path fill="url(#ribbon)" d="M1280 229C1188 403 1102 509 951 593 841 654 712 686 615 720h665z"/>
+  <path fill="#11618e" opacity=".20" d="M1280 344C1212 478 1109 582 966 650L830 720h450z"/>
+  <path fill="#102d51" opacity=".65" d="M1280 492C1236 593 1185 660 1070 720h210z"/>
+  <path fill="none" stroke="url(#line)" stroke-width="2" d="M687 720C854 673 1014 633 1132 516c64-63 110-140 148-232"/>
+  <path fill="none" stroke="#56bbe9" stroke-opacity=".17" stroke-width="1" d="M736 720C932 667 1057 608 1161 497c49-53 90-124 119-189"/>
+  <path fill="none" stroke="#5fbcfa" stroke-opacity=".14" stroke-width="1" d="M911 720c161-73 294-184 369-337"/>
+  <path fill="none" stroke="#235e81" stroke-opacity=".22" d="M29 577v95h103m-87-95v79h87m1148-490h-73V91" stroke-width="1"/>
+  <circle cx="29" cy="577" r="2" fill="#4c9dc9" opacity=".4"/>
+  <circle cx="1207" cy="91" r="2" fill="#4c9dc9" opacity=".4"/>
+</svg>

@@ -4,9 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #if NSL_TEST_FORCE_1080
-#define UI_APP_VERSION NSL_APP_VERSION " [1080p TEST]"
+#define UI_APP_VERSION NSL_SEMANTIC_VERSION " [1080p TEST]"
 #else
-#define UI_APP_VERSION NSL_APP_VERSION
+#define UI_APP_VERSION NSL_SEMANTIC_VERSION
 #endif
 static void text(sl_layout *l, int x, int y, int size, const char *s) {
     if (l->label_count == 16)

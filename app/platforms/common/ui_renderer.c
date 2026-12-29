@@ -799,7 +799,7 @@ static void draw_scene(sl_ui_renderer *r, const sl_ui_model *m, const sl_debug_s
             draw_text(r, sl_tr(SL_T_PROJECT_URL), 392,
                       centered_y(r, sl_tr(SL_T_PROJECT_URL), 22, 18, 44, 568), 568, 64, 22, muted);
             char version[64];
-            snprintf(version, sizeof(version), sl_tr(SL_T_VERSION), NSL_APP_VERSION);
+            snprintf(version, sizeof(version), sl_tr(SL_T_VERSION), NSL_SEMANTIC_VERSION);
             int w = text_width(r, version, 24) + 32;
             rounded(r->renderer, (sl_gfx_rect){1228 - w, 23, w, 34}, 10,
                     (sl_gfx_color){38, 53, 68, 255});

@@ -13,7 +13,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 **Não é necessário Sunshine, Moonlight, Android, VPN ou um servidor próprio.** A Steam deve estar aberta no PC, com Remote Play habilitado. A conexão pode ocorrer na rede local ou pela internet, conforme a disponibilidade do Steam Remote Play e da rede.
 
-> **Switch Play Oficial V1 — v1.0.2.** Nova versão pública do nosso fork comunitário, derivada do Teste 2 que funcionou em um Switch real. A V1.0.1 consultou a versão mais recente com sucesso no console real. A instalação da atualização física e o novo atalho da 1.0.2 foram validados em testes de host e compilação, mas ainda precisam ser confirmados no hardware. O atraso percebido no Teste 2 foi praticamente imperceptível, mas isso não é garantia de desempenho universal.
+> **Switch Play Oficial V1 — v1.0.3.** Novo fundo azul-marinho, ícone original e número de versão simplificado. A atualização 1.0.1 → 1.0.2 foi confirmada em um Switch real, preservando o pareamento. O atalho HOME integrado ainda depende de teste no console; o atalho CNX já existente funcionou. A nova versão foi compilada e validada estruturalmente. O desempenho varia conforme a rede.
 
 ## Índice
 
@@ -33,7 +33,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 ## Baixar
 
-[**Baixe Switch Play Oficial V1**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v1.0.2).
+[**Baixe Switch Play Oficial V1**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v1.0.3).
 
 | Arquivo | Uso |
 | --- | --- |
@@ -71,7 +71,7 @@ Não é preciso instalar o NSteamLink original para usar o SwitchPlay.
    sd:/switch/switchplay/SwitchPlay.nro
    ```
 3. No Switch, abra o Homebrew Menu em modo de memória completa, normalmente segurando **R** enquanto inicia um jogo.
-4. Abra **Switch Play Oficial V1**. Confira a versão **1.0.2**.
+4. Abra **Switch Play Oficial V1**. Confira a versão **1.0.3**.
 5. Quem já usa o Teste 2 deve substituir somente o NRO uma vez. Os arquivos de configuração e pareamento da sua própria instalação ficam no cartão. Se a V1.0.0 não localizar o NRO, substitua-o uma vez manualmente pela versão mais recente. As próximas versões poderão ser instaladas pelo aplicativo.
 
 O modo applet do Álbum não possui memória suficiente para transmitir vídeo, mas pode oferecer a instalação opcional do atalho. Não é necessário fornecer chaves do console nem instalar um NSP separado.
@@ -85,7 +85,7 @@ A partir da 1.0.2, quem usa CFW compatível pode criar um ícone diretamente no 
 3. Confirme a instalação. Aguarde sem desligar o console.
 4. Retorne ao HOME e abra **Switch Play Oficial V1**.
 
-A instalação é opcional. Um atalho CNX já funcional não precisa ser reinstalado. O programa usa um identificador distinto do NSteamLink original, não apaga outros atalhos e não substitui o NRO existente. As atualizações pelo GitHub continuarão usando o mesmo caminho. Se a instalação oferecer erro, continue pelo hbmenu; não altere as proteções do sistema. O atalho é conteúdo homebrew não oficial, exige CFW compatível e não tem garantia de compatibilidade com todos os consoles ou serviços online.
+A instalação é opcional. Um atalho CNX já funcional não precisa ser reinstalado. Ícones de atalhos HOME existentes podem permanecer com a imagem antiga; atualizar o NRO não altera o atalho instalado. O programa usa um identificador distinto do NSteamLink original, não apaga outros atalhos e não substitui o NRO existente. As atualizações pelo GitHub continuarão usando o mesmo caminho. Se a instalação oferecer erro, continue pelo hbmenu; não altere as proteções do sistema. O atalho é conteúdo homebrew não oficial, exige CFW compatível e não tem garantia de compatibilidade com todos os consoles ou serviços online.
 
 ## Parear o computador
 
@@ -149,6 +149,7 @@ Base: NSteamLink **v0.7.3**, commit [55e1341](https://github.com/kxn/nsteamlink/
 - Pasta de dados independente e verificação de memória do homebrew.
 - Atualizador direcionado exclusivamente a este fork, iniciado manualmente.
 - **V1.0.2:** atalho HOME opcional no próprio app e no modo applet, com confirmação e caminho fixo.
+- **V1.0.3:** fundo e ícone novos; versão exibida sem o identificador de compilação.
 - **V1:** botão Atualizar via GitHub, verificação SHA-256, validação de NRO e instalação confirmada pelo usuário. Supressão de atualizações durante transmissão.
 - **T2:** conexão normal para hosts acessíveis somente pela internet não exige o teste de rede automático; testes explícitos e fluxo LAN continuam disponíveis. Código SDR numérico para facilitar diagnóstico.
 - Autenticação, transporte, decodificação e controles permanecem baseados no upstream. Nenhuma garantia de zero delay; esse é um resultado observado em um teste real.
@@ -158,7 +159,7 @@ Base: NSteamLink **v0.7.3**, commit [55e1341](https://github.com/kxn/nsteamlink/
 O fork contém a árvore de código-fonte e os scripts do projeto-base. Use Git para obter também as dependências versionadas:
 
 ```bash
-git clone --recurse-submodules --branch v1.0.2 https://github.com/hollowgreen/SwitchPlay.git
+git clone --recurse-submodules --branch v1.0.3 https://github.com/hollowgreen/SwitchPlay.git
 cd SwitchPlay
 git submodule update --init --recursive
 ```

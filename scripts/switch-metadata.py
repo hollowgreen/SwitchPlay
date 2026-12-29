@@ -13,9 +13,9 @@ p.add_argument('--output', required=True, type=Path)
 p.add_argument('--name', default='NSteamLink')
 a = p.parse_args()
 identity = json.loads(a.identity.read_text())
-version = identity['display_version']
+version = identity['version']
 if len(version.encode('ascii')) > 15:
-    p.error('NACP display_version exceeds 15 bytes; shorten semantic version/hash')
+    p.error('NACP version exceeds 15 bytes; shorten semantic version')
 a.output.parent.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(dir=a.output.parent) as temporary:
     target = Path(temporary) / 'control.nacp'
