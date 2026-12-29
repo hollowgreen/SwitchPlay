@@ -794,10 +794,10 @@ static void draw_scene(sl_ui_renderer *r, const sl_ui_model *m, const sl_debug_s
     }
     if (l->title[0]) {
         if (!l->dialog) {
-            draw_text(r, sl_tr(SL_T_BRAND), 52, centered_y(r, sl_tr(SL_T_BRAND), 28, 18, 44, 220),
-                      220, 64, 28, fg);
-            draw_text(r, sl_tr(SL_T_PROJECT_URL), 276,
-                      centered_y(r, sl_tr(SL_T_PROJECT_URL), 24, 18, 44, 780), 780, 64, 24, muted);
+            draw_text(r, sl_tr(SL_T_BRAND), 52, centered_y(r, sl_tr(SL_T_BRAND), 24, 18, 44, 328),
+                      328, 64, 24, fg);
+            draw_text(r, sl_tr(SL_T_PROJECT_URL), 392,
+                      centered_y(r, sl_tr(SL_T_PROJECT_URL), 22, 18, 44, 568), 568, 64, 22, muted);
             char version[64];
             snprintf(version, sizeof(version), sl_tr(SL_T_VERSION), NSL_APP_VERSION);
             int w = text_width(r, version, 24) + 32;
@@ -808,7 +808,7 @@ static void draw_scene(sl_ui_renderer *r, const sl_ui_model *m, const sl_debug_s
             rect(r->renderer, (sl_gfx_rect){52, 76, 1176, 1}, (sl_gfx_color){78, 103, 124, 60});
         } else {
             int x = l->panel_x + 40, y = l->panel_y + (l->drawer ? 78 : 36);
-            if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING) {
+            if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING || m->page == SL_CHECK_UPDATE) {
                 int width = text_width(r, l->title, 36);
                 draw_text(r, l->title, l->panel_x + (l->panel_w - width) / 2,
                           centered_y(r, l->title, 36, l->panel_y + 40, 64, l->panel_w - 80),
@@ -865,10 +865,10 @@ static void draw_scene(sl_ui_renderer *r, const sl_ui_model *m, const sl_debug_s
         }
         rect(r->renderer, (sl_gfx_rect){52, 612, 1176, 1}, (sl_gfx_color){78, 103, 124, 45});
     }
-    if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING ||
+    if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING || m->page == SL_CHECK_UPDATE ||
         m->page == SL_CONNECTING || m->page == SL_NETWORK_TEST || m->page == SL_SAVING ||
         (m->page == SL_PAIRING && !sl_ui_pair_prompt_visible(m))) {
-        int bar_y = (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING)
+        int bar_y = (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING || m->page == SL_CHECK_UPDATE)
                         ? l->panel_y + 140
                         : 426;
         rounded(r->renderer, (sl_gfx_rect){532, bar_y, 216, 3}, 1, (sl_gfx_color){45, 64, 81, 255});

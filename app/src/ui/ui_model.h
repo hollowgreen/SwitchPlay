@@ -39,7 +39,9 @@ typedef enum sl_page {
     SL_EXIT,
     SL_STOPPING,
     SL_ERROR,
-    SL_CLOSING
+    SL_CLOSING,
+    SL_CHECK_UPDATE,
+    SL_CHECK_RESULT
 } sl_page;
 typedef enum sl_action {
     SL_NONE,
@@ -94,7 +96,8 @@ typedef enum sl_action {
     SL_SKIP_UPDATE,
     SL_FINISH_UPDATE,
     SL_RUN_NETWORK_TEST,
-    SL_TEST_DECIDE
+    SL_TEST_DECIDE,
+    SL_MANUAL_UPDATE
 } sl_action;
 typedef enum sl_command_type {
     SL_CMD_NONE,
@@ -110,7 +113,8 @@ typedef enum sl_command_type {
     SL_CMD_UPDATE,
     SL_CMD_IGNORE_UPDATE,
     SL_CMD_REMOTE_PAIR,
-    SL_CMD_TEST_CONFIRM
+    SL_CMD_TEST_CONFIRM,
+    SL_CMD_CHECK_UPDATE
 } sl_command_type;
 typedef struct sl_command {
     sl_command_type type;

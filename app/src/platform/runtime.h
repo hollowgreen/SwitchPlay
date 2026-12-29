@@ -24,7 +24,8 @@ typedef enum sl_event_type {
     SL_EVENT_CLOSED,
     SL_EVENT_UPDATE,       /* text: version */
     SL_EVENT_UPDATE_IGNORED, /* text: successfully persisted release version */
-    SL_EVENT_UPDATE_RESULT /* text: message, account: succeeded */
+    SL_EVENT_UPDATE_RESULT, /* text: message, account: succeeded */
+    SL_EVENT_UPDATE_CHECKED /* text: current or check error */
 } sl_event_type;
 typedef struct sl_runtime_event {
     sl_event_type type;

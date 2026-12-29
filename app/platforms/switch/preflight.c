@@ -64,7 +64,7 @@ bool sl_system_preflight(int argc, char **argv) {
     sl_i18n_set(SL_LANG_EN);
     /* The custom NRO does not install a HOME entry, so upstream remains untouched. */
     if (!consoleInit(NULL)) return false;
-    printf("SwitchPlay test: open full-memory hbmenu by holding R while launching a game.\nPress B to return.\n");
+    printf("SwitchPlay: open full-memory hbmenu by holding R while launching a game.\nPress B to return.\n");
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
     PadState return_pad; padInitializeDefault(&return_pad);
     while (appletMainLoop()) {

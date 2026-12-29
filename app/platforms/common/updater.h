@@ -5,7 +5,7 @@
 
 /* Self-update from the project's GitHub releases (D-060). Only the release
  * NRO listed in the release's SHA256SUMS is ever installed. */
-#define SL_UPDATE_REPOSITORY  "kxn/nsteamlink"
+#define SL_UPDATE_REPOSITORY  "hollowgreen/SwitchPlay"
 #define SL_UPDATE_API         "https://api.github.com/repos/" SL_UPDATE_REPOSITORY "/releases/latest"
 #define SL_UPDATE_DOWNLOADS   "https://github.com/" SL_UPDATE_REPOSITORY "/releases/download/"
 #define SL_UPDATE_MAX_TARGETS 2
@@ -25,7 +25,8 @@ bool sl_update_find_digest(const unsigned char *sums, size_t size, const char *n
 
 typedef enum sl_update_state {
     SL_UPDATE_CHECKING,
-    SL_UPDATE_CURRENT, /* up to date, or the check failed: nothing to offer */
+    SL_UPDATE_CURRENT, /* Valid release, not newer. */
+    SL_UPDATE_CHECK_FAILED,
     SL_UPDATE_AVAILABLE,
     SL_UPDATE_INSTALLING,
     SL_UPDATE_INSTALLED,

@@ -1,7 +1,7 @@
 <p align="center">
   <img src="assets/branding/icon.jpg" width="112" height="112" alt="SwitchPlay">
 </p>
-<h1 align="center">SwitchPlay</h1>
+<h1 align="center">Switch Play Oficial V1</h1>
 <p align="center"><strong>Steam Remote Play no Nintendo Switch • Homebrew • Português (Brasil)</strong></p>
 <p align="center">
   <a href="https://github.com/hollowgreen/SwitchPlay/releases"><img alt="Baixar release" src="https://img.shields.io/github/v/release/hollowgreen/SwitchPlay?include_prereleases"></a>
@@ -13,7 +13,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 **Não é necessário Sunshine, Moonlight, Android, VPN ou um servidor próprio.** A Steam deve estar aberta no PC, com Remote Play habilitado. A conexão pode ocorrer na rede local ou pela internet, conforme a disponibilidade do Steam Remote Play e da rede.
 
-> **Versão experimental v0.1.0 — Teste 2 (T2).** Pareamento e streaming pela internet foram testados com sucesso em um Switch real. A resposta dos controles foi percebida como praticamente sem atraso nesse teste; não é garantia de FPS, latência ou compatibilidade universal.
+> **Switch Play Oficial V1 — v1.0.0.** Nova versão pública do nosso fork comunitário, derivada do Teste 2 que funcionou em um Switch real. O atualizador V1 foi compilado e validado em testes de lógica, download simulado, verificação e recuperação; a atualização física no console ainda precisa de confirmação. O atraso percebido no Teste 2 foi praticamente imperceptível, mas isso não é garantia de desempenho universal.
 
 ## Índice
 
@@ -23,6 +23,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 - [Instalação](#instalação)
 - [Parear o computador](#parear-o-computador)
 - [Controles e configurações](#controles-e-configurações)
+- [Atualização pelo GitHub](#atualização-pelo-github)
 - [Solução de problemas](#solução-de-problemas)
 - [Privacidade e segurança](#privacidade-e-segurança)
 - [O que mudou](#o-que-mudou)
@@ -31,11 +32,11 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 ## Baixar
 
-[**Baixar a versão Teste 2 na página de Releases**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v0.1.0-test2).
+[**Baixe Switch Play Oficial V1**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v1.0.0).
 
 | Arquivo | Uso |
 | --- | --- |
-| `SwitchPlay-Teste2.zip` | Pacote pronto para extrair no cartão microSD |
+| `SwitchPlay.zip` | Pacote pronto para extrair no cartão microSD |
 | `SwitchPlay.nro` | Executável homebrew, para copiar diretamente para a pasta correta |
 | `SHA256SUMS.txt` | Verificar a integridade dos downloads |
 
@@ -51,6 +52,7 @@ Não é preciso instalar o NSteamLink original para usar o SwitchPlay.
 - Suporte a vídeo, áudio e comandos dos Joy-Con; resolução automática, 720p ou 1080p e opções de qualidade.
 - Arquivos de pareamento separados do NSteamLink original.
 - Diagnóstico numérico de falhas SDR, sem mostrar IP, chaves ou tickets.
+- Atualização manual pelo próprio aplicativo, diretamente deste repositório GitHub.
 
 ## Requisitos
 
@@ -67,8 +69,8 @@ Não é preciso instalar o NSteamLink original para usar o SwitchPlay.
    sd:/switch/switchplay/SwitchPlay.nro
    ```
 3. No Switch, abra o Homebrew Menu em modo de memória completa, normalmente segurando **R** enquanto inicia um jogo.
-4. Abra **SwitchPlay Test 2**. Confirme que a interface indica **T2**.
-5. Para atualizar, substitua somente o NRO. Os arquivos de configuração e pareamento da sua própria instalação ficam no cartão.
+4. Abra **Switch Play Oficial V1**. Confira a versão **1.0.0**.
+5. Quem já usa o Teste 2 deve substituir somente o NRO uma vez. Os arquivos de configuração e pareamento da sua própria instalação ficam no cartão. As próximas versões poderão ser instaladas pelo aplicativo.
 
 O modo applet do Álbum não possui memória suficiente para a transmissão e não é compatível com esta versão. Não instale NSPs ou arquivos de chaves para usar o SwitchPlay.
 
@@ -96,13 +98,23 @@ Só autorize um dispositivo que você controla. Não compartilhe o PIN. O PC pre
 
 Em **Configurações → Aplicativo → Idioma**, escolha **Português (Brasil)**. Em **Vídeo e áudio**, ajuste a resolução e qualidade. Se a rede estiver instável, experimente 720p e qualidade rápida. Mudanças de vídeo aplicam-se na próxima conexão.
 
+## Atualização pelo GitHub
+
+1. Encerre a transmissão e volte ao menu principal.
+2. Abra **X → Configurações → Aplicativo → Atualizar via GitHub**.
+3. Se houver uma versão mais nova, confirme **Atualizar**. O aplicativo baixa somente o arquivo SwitchPlay.nro deste repositório por HTTPS.
+4. Antes de substituir o NRO, verifica o SHA-256 publicado, tamanho e cabeçalho do executável. Se a verificação ou a transferência falhar, não instala o arquivo.
+5. Após a instalação, feche e abra o aplicativo novamente. Os dados de pareamento e preferências permanecem no cartão.
+
+Para versões futuras, o repositório deve publicar uma release pública normal, com tag semântica crescente no formato vX.Y.Z, os arquivos SwitchPlay.nro e SHA256SUMS.txt. Releases de teste e versões antigas não são instaladas pelo atualizador. O primeiro download da V1 deve ser manual, pois o Teste 2 ainda não tinha este botão.
+
 ## Solução de problemas
 
 | Problema | O que verificar |
 | --- | --- |
 | PC não aparece | Steam aberta, Remote Play ativo e console conectado. Se fora da rede, use pareamento por código. |
 | PIN expirou | Gere outro código e faça o pareamento com o seu próprio PC. |
-| Falha no teste de rede / porta 0 | A versão T2 inicia a transmissão diretamente para hosts somente pela internet; o teste manual continua disponível. Use T2 e tente Abrir Steam. Porta 0 no SDR não é uma instrução para abrir porta no roteador. |
+| Falha no teste de rede / porta 0 | V1 mantém a correção do T2: inicia a transmissão diretamente para hosts somente pela internet; o teste manual continua disponível. Tente Abrir Steam. Porta 0 no SDR não é uma instrução para abrir porta no roteador. |
 | Falha SDR | Confira a conexão, tente novamente e compare com o Steam Link oficial na mesma rede. Se persistir, anote o código SDR da tela, sem publicar PIN, IP ou dados pessoais. |
 | Tela escura / travamento | Confirme o modo de memória completa, Steam ativa e resolução menor. |
 | Sem áudio ou controle | Confira o dispositivo de áudio do host e o layout Steam Input para o jogo. |
@@ -122,7 +134,8 @@ Base: NSteamLink **v0.7.3**, commit [55e1341](https://github.com/kxn/nsteamlink/
 - Identidade visual, ícone e interface SwitchPlay, com tradução pt-BR.
 - Tela inicial e indicadores de computador, controle e conexão.
 - Pasta de dados independente e verificação de memória do homebrew.
-- Atualizador do upstream e instalação automática do atalho desativados nesta distribuição.
+- Atualizador direcionado exclusivamente a este fork, iniciado manualmente; a instalação automática do atalho permanece desativada.
+- **V1:** botão Atualizar via GitHub, verificação SHA-256, validação de NRO e instalação confirmada pelo usuário. Supressão de atualizações durante transmissão.
 - **T2:** conexão normal para hosts acessíveis somente pela internet não exige o teste de rede automático; testes explícitos e fluxo LAN continuam disponíveis. Código SDR numérico para facilitar diagnóstico.
 - Autenticação, transporte, decodificação e controles permanecem baseados no upstream. Nenhuma garantia de zero delay; esse é um resultado observado em um teste real.
 
@@ -131,7 +144,7 @@ Base: NSteamLink **v0.7.3**, commit [55e1341](https://github.com/kxn/nsteamlink/
 O fork contém a árvore de código-fonte e os scripts do projeto-base. Use Git para obter também as dependências versionadas:
 
 ```bash
-git clone --recurse-submodules --branch v0.1.0-test2 https://github.com/hollowgreen/SwitchPlay.git
+git clone --recurse-submodules --branch v1.0.0 https://github.com/hollowgreen/SwitchPlay.git
 cd SwitchPlay
 git submodule update --init --recursive
 ```
@@ -143,7 +156,7 @@ scripts/setup-switch-deps.sh
 scripts/build-switch.sh -DNSL_DIAGNOSTICS=OFF -DNSL_BUILD_TOOLS=OFF -DNSL_TEST_FORCE_1080=OFF -DHACBREWPACK="$PWD/build/deps/hacBrewPack/hacbrewpack"
 ```
 
-Resultado: `build/switch/app/nsteamlink.nro`; renomeie para `SwitchPlay.nro` para distribuir. O identificador de build pode variar conforme o commit e a ferramenta utilizada. O binário Teste 2 publicado é a mesma versão testada em hardware, construída antes do commit de documentação.
+Resultado: `build/switch/app/nsteamlink.nro`; renomeie para `SwitchPlay.nro` para distribuir. O identificador de build pode variar conforme o commit e a ferramenta utilizada. O binário V1 foi construído antes do commit de documentação. A versão anterior Teste 2 permanece disponível como recuperação em [Releases](https://github.com/hollowgreen/SwitchPlay/releases/tag/v0.1.0-test2).
 
 Os submódulos fixados e os scripts/patches de dependências fornecem os componentes correspondentes; veja [third_party/README.md](third_party/README.md) e o [guia técnico original](docs/TECHNICAL.md). O teste de regressão da seleção de rota está em `app/tests/switchplay_route_test.c`. Os documentos originais foram preservados em [English](README.en.md) e [中文](README.zh-CN.md).
 

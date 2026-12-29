@@ -39,6 +39,8 @@ typedef struct application {
     sl_runtime *runtime;
     sl_artwork *artwork;
     sl_updater *updater;
+    int argc;
+    char **argv;
     bool http_global;
     sl_debug_snapshot debug;
     sl_app_lifecycle lifecycle;
@@ -115,12 +117,13 @@ static sl_updater *start_updater(int argc, char **argv) {
     size_t n = argc > 0 && argv && argv[0] ? strlen(argv[0]) : 0;
     if (n <= 4 || strncmp(argv[0], "sdmc:/", 6) || strcmp(argv[0] + n - 4, ".nro"))
         return NULL;
-    const char *targets[SL_UPDATE_MAX_TARGETS] = {argv[0]};
-    int count = 1;
+    const char *name = strrchr(argv[0], '/');
     struct stat st;
-    if (!stat(SL_SHORTCUT_PATH, &st) && S_ISREG(st.st_mode))
-        targets[count++] = SL_SHORTCUT_PATH;
-    return sl_updater_create(NSL_SEMANTIC_VERSION, targets, count, NULL, NULL, NULL);
+    if (!name || strcmp(name + 1, "SwitchPlay.nro") || strstr(argv[0], "..") ||
+        stat(argv[0], &st) || !S_ISREG(st.st_mode))
+        return NULL;
+    const char *targets[] = {argv[0]};
+    return sl_updater_create(NSL_SEMANTIC_VERSION, targets, 1, NULL, NULL, NULL);
 #else
     /* Desktop builds come from source; nothing to update in place. */
     (void)argc;
@@ -132,6 +135,11 @@ static void update_result(application *a, bool succeeded, const char *text) {
     sl_runtime_event e = {
         .type = SL_EVENT_UPDATE_RESULT, .generation = a->ui.generation, .account = succeeded};
     snprintf(e.text, sizeof(e.text), "%s", text);
+    sl_ui_runtime_event(&a->ui, &e);
+}
+static void update_check_result(application *a, const char *message) {
+    sl_runtime_event e = {.type = SL_EVENT_UPDATE_CHECKED, .generation = a->ui.generation};
+    snprintf(e.text, sizeof(e.text), "%s", message);
     sl_ui_runtime_event(&a->ui, &e);
 }
 static void update_events(application *a) {
@@ -147,6 +155,10 @@ static void update_events(application *a) {
         sl_runtime_event e = {.type = SL_EVENT_UPDATE, .generation = a->ui.generation};
         snprintf(e.text, sizeof(e.text), "%s", s.version);
         sl_ui_runtime_event(&a->ui, &e);
+    } else if (s.state == SL_UPDATE_CURRENT) {
+        update_check_result(a, sl_tr(SL_T_UPDATE_CURRENT));
+    } else if (s.state == SL_UPDATE_CHECK_FAILED) {
+        update_check_result(a, sl_tr(SL_T_UPDATE_CHECK_FAILED));
     } else if (s.state == SL_UPDATE_INSTALLED) {
         char text[192];
         snprintf(text, sizeof(text), sl_tr(SL_T_UPDATE_DONE), s.version);
@@ -190,6 +202,15 @@ static void lifecycle_facts(application *a) {
         sl_ui_error(&a->ui, sl_tr(SL_T_BUSY));
 }
 static bool command(application *a, const sl_command *cmd) {
+    if (cmd->type == SL_CMD_CHECK_UPDATE) {
+        /* Explicit click only. A completed worker waits idle, and is joined
+         * before creating a fresh check, so retries never use a stale offer. */
+        sl_updater_destroy(a->updater);
+        a->updater = a->runtime ? start_updater(a->argc, a->argv) : NULL;
+        if (!a->updater)
+            update_check_result(a, sl_tr(SL_T_UPDATE_UNAVAILABLE));
+        return true;
+    }
     if (cmd->type == SL_CMD_IGNORE_UPDATE) {
         if (!sl_update_ignored_save(sl_system_data_dir(), cmd->text)) {
             sl_ui_error(&a->ui, sl_tr(SL_T_SAVE_SETTINGS_FAILED));
@@ -303,15 +324,15 @@ int sl_application_run(int argc, char **argv) {
         sl_stream_settings_preview(&store, sl_system_data_dir());
     sl_ui_init(&a->ui, &store);
     a->ui.resolution = sl_video_settings_load(sl_system_data_dir());
-    /* Private custom build: do not replace it with the upstream binary. */
+    /* Manual updates only, from the SwitchPlay repository. */
     a->ui.update_check = false;
+    a->argc = argc;
+    a->argv = argv;
     sl_update_ignored_load(sl_system_data_dir(), a->ui.ignored_update_version);
     a->ui.guide_key = sl_special_settings_load(sl_system_data_dir());
     sl_log_start();
     if (!offline)
         a->artwork = sl_artwork_create(sl_system_data_dir(), NULL, NULL);
-    if (!offline && a->ui.update_check)
-        a->updater = start_updater(argc, argv);
     a->ui.now = a->ui.entered_at = sl_system_now();
     if (!stream_media_init(sl_log)) {
 #if NSL_DIAGNOSTICS
@@ -403,7 +424,7 @@ int sl_application_run(int argc, char **argv) {
         sl_media_mute(!a->ui.store.sound);
         sl_command cmd;
         if (sl_ui_take_command(&a->ui, &cmd)) {
-            if (a->runtime || cmd.type == SL_CMD_IGNORE_UPDATE) {
+            if (a->runtime || cmd.type == SL_CMD_IGNORE_UPDATE || cmd.type == SL_CMD_CHECK_UPDATE) {
                 if (!command(a, &cmd))
                     sl_ui_error(&a->ui, sl_tr(SL_T_BUSY));
             } else if (cmd.type == SL_CMD_SAVE) {

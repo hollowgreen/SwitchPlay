@@ -57,6 +57,21 @@ void sl_ui_runtime_event(sl_ui_model *m, const sl_runtime_event *event) {
         if (strcmp(m->update_version, e.text))
             m->update_offered = false;
         snprintf(m->update_version, sizeof(m->update_version), "%.15s", e.text);
+        if (m->page == SL_CHECK_UPDATE) {
+            m->update_offered = true;
+            m->skip_update = false;
+            m->page = SL_UPDATE;
+            m->entered_at = m->now;
+            m->focus = 0;
+        }
+        break;
+    case SL_EVENT_UPDATE_CHECKED:
+        if (m->page == SL_CHECK_UPDATE) {
+            snprintf(m->error, sizeof(m->error), "%s", e.text);
+            m->page = SL_CHECK_RESULT;
+            m->entered_at = m->now;
+            m->focus = 0;
+        }
         break;
     case SL_EVENT_UPDATE_IGNORED:
         snprintf(m->ignored_update_version, sizeof(m->ignored_update_version), "%.15s", e.text);

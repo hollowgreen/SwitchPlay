@@ -66,14 +66,11 @@ bool sl_update_newer(const char *candidate, const char *current) {
             return a[i] > b[i];
     return false;
 }
-/* Release assets must come from this repository's download path; GitHub
- * percent-encodes the build hash separator of NSteamLink-X.Y.Z+hash.nro. */
-static bool release_url(const char *url, const char *tag) {
-    char prefix[160];
-    snprintf(prefix, sizeof(prefix), "%s%s/", SL_UPDATE_DOWNLOADS, tag);
-    return !strncmp(url, prefix, strlen(prefix)) && !strstr(url, "..") &&
-           strspn(url + strlen(prefix), "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-                                        "0123456789._-%") == strlen(url + strlen(prefix));
+/* Only the two fixed assets in the selected SwitchPlay release are valid. */
+static bool release_url(const char *url, const char *tag, const char *name) {
+    char expected[512];
+    int n = snprintf(expected, sizeof(expected), "%s%s/%s", SL_UPDATE_DOWNLOADS, tag, name);
+    return n > 0 && (size_t)n < sizeof(expected) && !strcmp(url, expected);
 }
 bool sl_update_parse_release(const unsigned char *json, size_t size, sl_update_release *out) {
     memset(out, 0, sizeof(*out));
@@ -96,32 +93,40 @@ bool sl_update_parse_release(const unsigned char *json, size_t size, sl_update_r
     int prerelease = ok ? member(s, t, count, 0, "prerelease") : -1;
     int assets = ok ? member(s, t, count, 0, "assets") : -1;
     ok = tag_index >= 0 && assets >= 0 && t[assets].type == JSMN_ARRAY &&
-         ascii(s, &t[tag_index], tag, sizeof(tag)) && (tag[0] == 'v' || tag[0] == 'V') &&
-         strlen(tag + 1) < sizeof(out->version) && (draft < 0 || equal(s, &t[draft], "false")) &&
-         (prerelease < 0 || equal(s, &t[prerelease], "false"));
+         ascii(s, &t[tag_index], tag, sizeof(tag)) && tag[0] == 'v' &&
+         strlen(tag + 1) < sizeof(out->version) && (draft >= 0 && equal(s, &t[draft], "false")) &&
+         (prerelease >= 0 && equal(s, &t[prerelease], "false"));
     if (ok) {
         unsigned parts[3];
         strcpy(out->version, tag + 1);
         ok = parse_version(out->version, parts);
     }
-    char nro_prefix[48];
-    snprintf(nro_prefix, sizeof(nro_prefix), "NSteamLink-%s+", out->version);
     for (int i = assets + 1, n = 0; ok && n < t[assets].size && i < count; ++n) {
         int name = member(s, t, count, i, "name"),
             url = member(s, t, count, i, "browser_download_url"),
             bytes = member(s, t, count, i, "size");
         char asset_name[128], asset_url[512];
         if (name >= 0 && url >= 0 && ascii(s, &t[name], asset_name, sizeof(asset_name)) &&
-            ascii(s, &t[url], asset_url, sizeof(asset_url)) && release_url(asset_url, tag)) {
-            size_t len = strlen(asset_name);
-            if (!strcmp(asset_name, "SHA256SUMS")) {
-                strcpy(out->sums_url, asset_url);
-            } else if (!strncmp(asset_name, nro_prefix, strlen(nro_prefix)) && len > 4 &&
-                       !strcmp(asset_name + len - 4, ".nro") && bytes >= 0 &&
-                       t[bytes].type == JSMN_PRIMITIVE) {
-                strcpy(out->nro_name, asset_name);
-                strcpy(out->nro_url, asset_url);
-                out->nro_size = strtoull(s + t[bytes].start, NULL, 10);
+            ascii(s, &t[url], asset_url, sizeof(asset_url))) {
+            if (!strcmp(asset_name, "SHA256SUMS.txt")) {
+                if (out->sums_url[0] || !release_url(asset_url, tag, asset_name)) ok = false;
+                else strcpy(out->sums_url, asset_url);
+            } else if (!strcmp(asset_name, "SwitchPlay.nro")) {
+                if (out->nro_url[0] || !release_url(asset_url, tag, asset_name) ||
+                    bytes < 0 || t[bytes].type != JSMN_PRIMITIVE) ok = false;
+                else {
+                    uint64_t n = 0;
+                    for (int j = t[bytes].start; j < t[bytes].end; ++j) {
+                        unsigned digit = (unsigned)(s[j] - '0');
+                        if (digit > 9 || n > (UINT64_MAX - digit) / 10) { ok = false; break; }
+                        n = n * 10 + digit;
+                    }
+                    if (ok) {
+                        strcpy(out->nro_name, asset_name);
+                        strcpy(out->nro_url, asset_url);
+                        out->nro_size = n;
+                    }
+                }
             }
         }
         i = skip(t, count, i);

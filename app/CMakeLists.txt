@@ -241,7 +241,7 @@ if(NSL_PLATFORM STREQUAL "switch")
             "${CMAKE_SOURCE_DIR}/packaging/switch/application.json"
             "${CMAKE_SOURCE_DIR}/assets/branding/icon.jpg" VERBATIM)
     target_sources(nsl_platform PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/shortcut_template.c")
-    set(NSL_NACP_NAME "SwitchPlay Test 2")
+    set(NSL_NACP_NAME "Switch Play Oficial V1")
     if(NSL_TEST_FORCE_1080)
         set(NSL_NACP_NAME "NSteamLink 1080p Test")
     endif()

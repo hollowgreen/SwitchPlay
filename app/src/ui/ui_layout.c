@@ -6,7 +6,7 @@
 #if NSL_TEST_FORCE_1080
 #define UI_APP_VERSION NSL_APP_VERSION " [1080p TEST]"
 #else
-#define UI_APP_VERSION NSL_APP_VERSION " T2"
+#define UI_APP_VERSION NSL_APP_VERSION
 #endif
 static void text(sl_layout *l, int x, int y, int size, const char *s) {
     if (l->label_count == 16)
@@ -260,6 +260,14 @@ void sl_ui_layout(sl_ui_model *m) {
                    0, false);
             break;
         }
+        case SL_CHECK_UPDATE:
+            strcpy(l->title, sl_tr(SL_T_UPDATE_CHECKING));
+            break;
+        case SL_CHECK_RESULT:
+            strcpy(l->title, sl_tr(SL_T_UPDATE_RESULT));
+            text(l, 320, 264, 28, m->error);
+            row(l, 3, sl_tr(SL_T_TEST_CLOSE), SL_BACK, 0);
+            break;
         case SL_UPDATING:
             strcpy(l->title, sl_tr(SL_T_UPDATE_INSTALLING));
             break;
@@ -321,6 +329,8 @@ void sl_ui_layout(sl_ui_model *m) {
             value_row(l, 1, sl_tr(SL_T_GUIDE_KEY), SL_OPEN_GUIDE_KEY,
                       sl_tr(m->guide_key == SL_GUIDE_KEY_CAPTURE ? SL_T_GUIDE_KEY_CAPTURE
                                                                : SL_T_GUIDE_KEY_OFF));
+            row(l, 2, sl_tr(SL_T_UPDATE_CHECK), SL_MANUAL_UPDATE, 0);
+            l->controls[l->count - 1].disabled = m->update_succeeded;
             break;
         case SL_GUIDE_KEY:
             strcpy(l->title, sl_tr(SL_T_GUIDE_KEY));
@@ -441,7 +451,7 @@ void sl_ui_layout(sl_ui_model *m) {
         default:
             break;
         }
-        if (m->page != SL_STOPPING && m->page != SL_INSTALLING && m->page != SL_UPDATING &&
+        if (m->page != SL_STOPPING && m->page != SL_INSTALLING && m->page != SL_UPDATING && m->page != SL_CHECK_UPDATE &&
             m->page != SL_CLOSING)
             button(l, 9, 320, 596, 640, 64,
                    m->page == SL_NETWORK_RESULT ? sl_tr(SL_T_TEST_KEEP)
@@ -458,7 +468,8 @@ void sl_ui_layout(sl_ui_model *m) {
                     m->page == SL_RESOLUTION || m->page == SL_BANDWIDTH || m->page == SL_LANGUAGE;
         l->compact = m->page == SL_END_GAME || m->page == SL_DISCONNECT || m->page == SL_FORGET ||
                      m->page == SL_EXIT || m->page == SL_ERROR || m->page == SL_STOPPING ||
-                     m->page == SL_INSTALLING || m->page == SL_UPDATING;
+                     m->page == SL_INSTALLING || m->page == SL_UPDATING ||
+                     m->page == SL_CHECK_UPDATE || m->page == SL_CHECK_RESULT;
         l->panel_x = 272;
         l->panel_y = 96;
         l->panel_w = 736;
@@ -505,7 +516,7 @@ void sl_ui_layout(sl_ui_model *m) {
                     c->primary = true;
                 }
             }
-            if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING) {
+            if (m->page == SL_STOPPING || m->page == SL_INSTALLING || m->page == SL_UPDATING || m->page == SL_CHECK_UPDATE) {
                 l->panel_x = 360;
                 l->panel_y = 256;
                 l->panel_w = 560;

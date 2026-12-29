@@ -18,29 +18,29 @@ int __wrap_rename(const char *from, const char *to) {
     return __real_rename(from, to);
 }
 
-#define DL          "https://github.com/kxn/nsteamlink/releases/download/v0.2.2/"
-#define PAYLOAD     "NRO payload v0.2.2\n"
-#define PAYLOAD_SHA "6c6824fbc5e4bfad2461fd0205b76e7f52805a71dfec72eb4edd8f48d48b0862"
+#define DL          SL_UPDATE_DOWNLOADS "v0.2.2/"
+static const unsigned char PAYLOAD[128] = {[16]='N', [17]='R', [18]='O', [19]='0', [24]=128, [127]=42};
+#define PAYLOAD_SHA "7ccc4eb4b176af46a783b6883e510e6becd80fcc1841e7e6d1979be87a21def3"
 static const char release_json[] =
-    "{\"url\":\"https://api.github.com/repos/kxn/nsteamlink/releases/1\",\"tag_name\":\"v0.2.2\","
+    "{\"url\":\"https://api.github.com/repos/hollowgreen/SwitchPlay/releases/1\",\"tag_name\":\"v0.2.2\","
     "\"name\":\"NSteamLink v0.2.2\",\"draft\":false,\"prerelease\":false,"
     "\"body\":\"# NSteamLink v0.2.2\\n\\n\\u4e2d\\u6587 \\\"quoted\\\" {not: json}\","
     "\"assets\":[{\"name\":\"build_identity.json\",\"size\":137,\"browser_download_url\":\"" DL
-    "build_identity.json\"},{\"name\":\"NSteamLink-0.2.2+abcdef0.nro\",\"size\":19,"
+    "build_identity.json\"},{\"name\":\"SwitchPlay.nro\",\"size\":128,"
     "\"uploader\":{\"login\":\"x\",\"size\":5},\"browser_download_url\":\"" DL
-    "NSteamLink-0.2.2%2Babcdef0.nro\"},{\"name\":\"SHA256SUMS\",\"size\":270,"
-    "\"browser_download_url\":\"" DL "SHA256SUMS\"}]}";
+    "SwitchPlay.nro\"},{\"name\":\"SHA256SUMS.txt\",\"size\":270,"
+    "\"browser_download_url\":\"" DL "SHA256SUMS.txt\"}]}";
 static const char sums[] =
     "f0125ddd3108c2ee585fcaa49900e7839c0f289ac6c7d49c97f32db6d1c2af65  "
-    "build_identity.json\r\n" PAYLOAD_SHA "  NSteamLink-0.2.2+abcdef0.nro\r\n";
+    "build_identity.json\r\n" PAYLOAD_SHA "  SwitchPlay.nro\r\n";
 
 static void parse(void) {
     sl_update_release r;
     assert(sl_update_parse_release((const void *)release_json, strlen(release_json), &r));
-    assert(!strcmp(r.version, "0.2.2") && r.nro_size == 19);
-    assert(!strcmp(r.nro_name, "NSteamLink-0.2.2+abcdef0.nro"));
-    assert(!strcmp(r.nro_url, DL "NSteamLink-0.2.2%2Babcdef0.nro"));
-    assert(!strcmp(r.sums_url, DL "SHA256SUMS"));
+    assert(!strcmp(r.version, "0.2.2") && r.nro_size == 128);
+    assert(!strcmp(r.nro_name, "SwitchPlay.nro"));
+    assert(!strcmp(r.nro_url, DL "SwitchPlay.nro"));
+    assert(!strcmp(r.sums_url, DL "SHA256SUMS.txt"));
 
     /* Each of these must be rejected. */
     const char *bad[][2] = {
@@ -48,11 +48,11 @@ static void parse(void) {
         {"\"draft\":false", "\"draft\":true"},
         {"\"tag_name\":\"v0.2.2\"", "\"tag_name\":\"0.2.2\""},
         {"\"tag_name\":\"v0.2.2\"", "\"tag_name\":\"v0.2.2-rc1\""},
-        {"\"name\":\"SHA256SUMS\"", "\"name\":\"SHA256SUMS.txt\""},
+        {"\"name\":\"SHA256SUMS.txt\"", "\"name\":\"SHA256SUMS-wrong.txt\""},
         /* An asset hosted outside this repository's release downloads. */
-        {DL "NSteamLink-0.2.2%2Babcdef0.nro", "https://example.com/NSteamLink-0.2.2%2Babcdef0.nro"},
-        /* An NRO for a different version than the tag. */
-        {"\"name\":\"NSteamLink-0.2.2+abcdef0.nro\"", "\"name\":\"NSteamLink-0.2.1+abcdef0.nro\""},
+        {DL "SwitchPlay.nro", "https://example.com/SwitchPlay.nro"},
+        /* An unexpected executable filename is rejected. */
+        {"\"name\":\"SwitchPlay.nro\"", "\"name\":\"Other.nro\""},
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i) {
         char json[2048];
@@ -81,10 +81,10 @@ static void versions(void) {
 static void digests(void) {
     uint8_t d[32];
     assert(
-        sl_update_find_digest((const void *)sums, strlen(sums), "NSteamLink-0.2.2+abcdef0.nro", d));
-    assert(d[0] == 0x6c && d[31] == 0x62);
-    assert(!sl_update_find_digest((const void *)sums, strlen(sums), "NSteamLink-0.2.2+abcdef0", d));
-    assert(!sl_update_find_digest((const void *)sums, strlen(sums), "SHA256SUMS", d));
+        sl_update_find_digest((const void *)sums, strlen(sums), "SwitchPlay.nro", d));
+    assert(d[0] == 0x7c && d[31] == 0xf3);
+    assert(!sl_update_find_digest((const void *)sums, strlen(sums), "SwitchPlay", d));
+    assert(!sl_update_find_digest((const void *)sums, strlen(sums), "SHA256SUMS.txt", d));
     const char binary[] = PAYLOAD_SHA " *name.nro\n";
     assert(sl_update_find_digest((const void *)binary, strlen(binary), "name.nro", d));
     const char bad_hex[] = "zz" PAYLOAD_SHA "  name.nro\n";
@@ -93,7 +93,9 @@ static void digests(void) {
 
 /* Fake network: one release, its checksums and a download body. */
 typedef struct fake {
-    const char *json, *payload;
+    const char *json;
+    const void *payload;
+    size_t payload_size;
     bool fail_download;
     int api_calls;
 } fake;
@@ -101,7 +103,7 @@ static bool fake_fetch(const char *url, size_t limit, unsigned char **data, size
                        void *ctx) {
     fake *f = ctx;
     const char *body = !strcmp(url, SL_UPDATE_API)     ? (++f->api_calls, f->json)
-                       : !strcmp(url, DL "SHA256SUMS") ? sums
+                       : !strcmp(url, DL "SHA256SUMS.txt") ? sums
                                                        : NULL;
     if (!body || strlen(body) > limit)
         return false;
@@ -112,10 +114,10 @@ static bool fake_fetch(const char *url, size_t limit, unsigned char **data, size
 }
 static bool fake_download(const char *url, uint64_t limit, int fd, void *ctx) {
     fake *f = ctx;
-    assert(!strcmp(url, DL "NSteamLink-0.2.2%2Babcdef0.nro") && limit == 19);
+    assert(!strcmp(url, DL "SwitchPlay.nro") && limit == 128);
     if (f->fail_download)
         return false;
-    return write(fd, f->payload, strlen(f->payload)) == (ssize_t)strlen(f->payload);
+    return write(fd, f->payload, f->payload_size) == (ssize_t)f->payload_size;
 }
 
 static sl_update_status wait_for(sl_updater *u, sl_update_state state) {
@@ -141,6 +143,14 @@ static bool has_text(const char *path, const char *text) {
     fclose(f);
     return n == strlen(text) && !memcmp(buffer, text, n);
 }
+static bool has_payload(const char *path) {
+    unsigned char b[sizeof(PAYLOAD) + 1];
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    size_t n = fread(b, 1, sizeof(b), f);
+    fclose(f);
+    return n == sizeof(PAYLOAD) && !memcmp(b, PAYLOAD, sizeof(PAYLOAD));
+}
 static bool exists(const char *path) {
     return access(path, F_OK) == 0;
 }
@@ -154,7 +164,7 @@ static void install(bool horizon) {
     write_text(launched, "old");
     write_text(shortcut, "old");
     const char *targets[] = {launched, shortcut, launched};
-    fake f = {.json = release_json, .payload = PAYLOAD};
+    fake f = {.json = release_json, .payload = PAYLOAD, .payload_size = sizeof(PAYLOAD)};
     sl_updater *u = sl_updater_create("0.2.1", targets, 3, fake_fetch, fake_download, &f);
     assert(u);
     sl_update_status s = wait_for(u, SL_UPDATE_AVAILABLE);
@@ -163,7 +173,7 @@ static void install(bool horizon) {
     /* Polling reports the latest state; INSTALLING may already be over. */
     s = wait_for(u, SL_UPDATE_INSTALLED);
     assert(s.error == SL_UPDATE_OK);
-    assert(has_text(launched, PAYLOAD) && has_text(shortcut, PAYLOAD));
+    assert(has_payload(launched) && has_payload(shortcut));
     const char *suffixes[] = {".download", ".old"};
     for (int i = 0; i < 2; ++i) {
         snprintf(leftover, sizeof(leftover), "%s%s", launched, suffixes[i]);
@@ -188,7 +198,7 @@ static void failures(void) {
     write_text(launched, "old");
     const char *targets[] = {launched};
 
-    fake f = {.json = release_json, .payload = "NRO payload v0.2.X\n"};
+    fake f = {.json = release_json, .payload = "NRO payload v0.2.X\n", .payload_size = 19};
     sl_updater *u = sl_updater_create("0.2.1", targets, 1, fake_fetch, fake_download, &f);
     wait_for(u, SL_UPDATE_AVAILABLE);
     assert(sl_updater_install(u));
@@ -202,9 +212,10 @@ static void failures(void) {
 
     f.fail_download = false;
     f.payload = PAYLOAD;
+    f.payload_size = sizeof(PAYLOAD);
     assert(sl_updater_install(u));
     wait_for(u, SL_UPDATE_INSTALLED);
-    assert(has_text(launched, PAYLOAD));
+    assert(has_payload(launched));
     snprintf(leftover, sizeof(leftover), "%s.download", launched);
     assert(!exists(leftover));
     sl_updater_destroy(u);
@@ -215,7 +226,7 @@ static void failures(void) {
 
 static void nothing_to_install(void) {
     /* Already current: nothing offered, install refused. */
-    fake f = {.json = release_json, .payload = PAYLOAD};
+    fake f = {.json = release_json, .payload = PAYLOAD, .payload_size = sizeof(PAYLOAD)};
     const char *targets[] = {"/nonexistent/launched.nro"};
     sl_updater *u = sl_updater_create("0.2.2", targets, 1, fake_fetch, fake_download, &f);
     wait_for(u, SL_UPDATE_CURRENT);
@@ -229,7 +240,7 @@ static void nothing_to_install(void) {
     /* A check that fails offers nothing. */
     f.json = "not json";
     u = sl_updater_create("0.2.1", targets, 1, fake_fetch, fake_download, &f);
-    wait_for(u, SL_UPDATE_CURRENT);
+    wait_for(u, SL_UPDATE_CHECK_FAILED);
     sl_updater_destroy(u);
 }
 

@@ -118,7 +118,7 @@ static bool perform(sl_updater *u, const char *url, transfer *t, bool large) {
     } else {
         curl_easy_setopt(c, CURLOPT_TIMEOUT_MS, 15000L);
     }
-    curl_easy_setopt(c, CURLOPT_USERAGENT, "NSteamLink/updater");
+    curl_easy_setopt(c, CURLOPT_USERAGENT, "SwitchPlay/updater");
     struct curl_slist *headers = curl_slist_append(NULL, "Accept: application/vnd.github+json");
     curl_easy_setopt(c, CURLOPT_HTTPHEADER, headers);
     curl_easy_setopt(c, CURLOPT_WRITEFUNCTION, t->fd >= 0 ? to_file : to_memory);
@@ -189,6 +189,17 @@ static bool file_digest(const char *path, uint64_t *size, uint8_t digest[32]) {
     fclose(f);
     return ok;
 }
+static bool valid_nro(const char *path, uint64_t size) {
+    unsigned char h[32];
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    bool ok = fread(h, 1, sizeof(h), f) == sizeof(h);
+    fclose(f);
+    if (!ok || memcmp(h + 16, "NRO0", 4)) return false;
+    uint32_t image = (uint32_t)h[24] | (uint32_t)h[25] << 8 |
+                     (uint32_t)h[26] << 16 | (uint32_t)h[27] << 24;
+    return image >= 128 && image <= size;
+}
 static bool copy_file(const char *from, const char *to) {
     FILE *in = fopen(from, "rb"), *out = in ? fopen(to, "wb") : NULL;
     unsigned char *buffer = malloc(65536);
@@ -211,16 +222,16 @@ static void check(sl_updater *u) {
     unsigned char *data = NULL;
     size_t size = 0;
     sl_update_release release;
-    bool found = u->fetch(SL_UPDATE_API, JSON_LIMIT, &data, &size, u->context) &&
-                 sl_update_parse_release(data, size, &release) &&
-                 sl_update_newer(release.version, u->current) && release.nro_size <= NRO_LIMIT;
+    bool valid = u->fetch(SL_UPDATE_API, JSON_LIMIT, &data, &size, u->context) &&
+                 sl_update_parse_release(data, size, &release) && release.nro_size <= NRO_LIMIT;
+    bool found = valid && sl_update_newer(release.version, u->current);
     free(data);
     pthread_mutex_lock(&u->lock);
     if (found) {
         u->release = release;
         snprintf(u->status.version, sizeof(u->status.version), "%s", release.version);
     }
-    u->status.state = found ? SL_UPDATE_AVAILABLE : SL_UPDATE_CURRENT;
+    u->status.state = found ? SL_UPDATE_AVAILABLE : valid ? SL_UPDATE_CURRENT : SL_UPDATE_CHECK_FAILED;
     u->changed = true;
     pthread_mutex_unlock(&u->lock);
     char line[96];
@@ -244,6 +255,8 @@ static sl_update_error install(sl_updater *u) {
     if (fd < 0)
         return SL_UPDATE_ERROR_WRITE;
     bool downloaded = u->download(u->release.nro_url, u->release.nro_size, fd, u->context);
+    if (downloaded && fsync(fd) && errno != ENOSYS && errno != EINVAL)
+        downloaded = false;
     if (close(fd))
         downloaded = false;
     uint64_t size = 0;
@@ -252,10 +265,11 @@ static sl_update_error install(sl_updater *u) {
         return SL_UPDATE_ERROR_DOWNLOAD;
     }
     if (!file_digest(temporary, &size, actual) || size != u->release.nro_size ||
-        memcmp(actual, expected, 32)) {
+        memcmp(actual, expected, 32) || !valid_nro(temporary, size)) {
         remove(temporary);
         return SL_UPDATE_ERROR_VERIFY;
     }
+    if (stopping(u)) { remove(temporary); return SL_UPDATE_ERROR_DOWNLOAD; }
     /* Extra targets (the HOME shortcut's copy) get a verified copy first,
      * then the launched NRO is replaced last. */
     for (int i = 1; i < u->target_count; ++i) {

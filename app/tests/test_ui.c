@@ -610,6 +610,36 @@ static void update_flow(void) {
     sl_ui_tick(&m, m.now + 16);
     assert(m.page == SL_HOME && !sl_ui_take_command(&m, &cmd));
 
+    /* Explicit check via GitHub: in settings, never installs automatically. */
+    m = model();
+    sl_ui_action(&m, SL_OPEN_SETTINGS, 0);
+    sl_ui_action(&m, SL_OPEN_APP_SETTINGS, 0);
+    bool manual = false;
+    for (int i = 0; i < m.layout.count; ++i)
+        if (m.layout.controls[i].action == SL_MANUAL_UPDATE)
+            manual = !m.layout.controls[i].disabled;
+    assert(manual);
+    sl_ui_action(&m, SL_MANUAL_UPDATE, 0);
+    assert(m.page == SL_CHECK_UPDATE && sl_ui_take_command(&m, &cmd) &&
+           cmd.type == SL_CMD_CHECK_UPDATE);
+    sl_ui_action(&m, SL_BACK, 0);
+    sl_ui_tick(&m, m.now + 160);
+    assert(m.page == SL_CHECK_UPDATE);
+    sl_runtime_event current = update_event(&m, SL_EVENT_UPDATE_CHECKED, false, "current");
+    sl_ui_runtime_event(&m, &current);
+    assert(m.page == SL_CHECK_RESULT && !strcmp(m.error, "current"));
+    sl_ui_action(&m, SL_ACCEPT, 0);
+    sl_ui_tick(&m, m.now + 200);
+    assert(m.page == SL_APP_SETTINGS);
+    sl_ui_action(&m, SL_MANUAL_UPDATE, 0);
+    assert(sl_ui_take_command(&m, &cmd) && cmd.type == SL_CMD_CHECK_UPDATE);
+    found = update_event(&m, SL_EVENT_UPDATE, true, "1.0.1");
+    sl_ui_runtime_event(&m, &found);
+    assert(m.page == SL_UPDATE && !sl_ui_take_command(&m, &cmd));
+    sl_ui_action(&m, SL_ACCEPT, 0);
+    assert(m.page == SL_UPDATING && sl_ui_take_command(&m, &cmd) && cmd.type == SL_CMD_UPDATE);
+    m = model();
+
     /* The toggle is saved with every save command, activity ones too. */
     sl_ui_action(&m, SL_OPEN_SETTINGS, 0);
     sl_ui_action(&m, SL_OPEN_APP_SETTINGS, 0);
@@ -796,6 +826,7 @@ static void actionable_settings(void) {
                                  SL_SOUND,
                                  SL_FEC,
                                  SL_UPDATE_CHECK,
+                                 SL_MANUAL_UPDATE,
                                  SL_RUN_NETWORK_TEST};
     for (unsigned i = 0; i < sizeof(blocked) / sizeof(blocked[0]); ++i) {
         sl_ui_action(&m, blocked[i], 0);

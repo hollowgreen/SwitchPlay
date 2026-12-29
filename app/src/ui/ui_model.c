@@ -517,6 +517,15 @@ static void action(sl_ui_model *m, sl_action a, int arg) {
             back(m);
         }
         break;
+    case SL_MANUAL_UPDATE:
+        if (m->page == SL_APP_SETTINGS && !m->streaming && !m->update_succeeded) {
+            m->update_version[0] = 0;
+            m->update_offered = true;
+            m->skip_update = false;
+            push(m, SL_CHECK_UPDATE);
+            emit(m, SL_CMD_CHECK_UPDATE);
+        }
+        break;
     case SL_UPDATE_CHECK:
         if (m->page == SL_APP_SETTINGS && !m->streaming) {
             m->update_check = !m->update_check;
@@ -570,7 +579,7 @@ static void action(sl_ui_model *m, sl_action a, int arg) {
             m->depth = 0;
             page(m, SL_STOPPING);
         } else if (m->page != SL_STREAM && m->page != SL_STOPPING && m->page != SL_INSTALLING &&
-                   m->page != SL_UPDATING)
+                   m->page != SL_UPDATING && m->page != SL_CHECK_UPDATE)
             back(m);
         break;
     case SL_DIGIT:
