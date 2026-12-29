@@ -303,7 +303,8 @@ int sl_application_run(int argc, char **argv) {
         sl_stream_settings_preview(&store, sl_system_data_dir());
     sl_ui_init(&a->ui, &store);
     a->ui.resolution = sl_video_settings_load(sl_system_data_dir());
-    a->ui.update_check = sl_update_config_load(sl_system_data_dir());
+    /* Private custom build: do not replace it with the upstream binary. */
+    a->ui.update_check = false;
     sl_update_ignored_load(sl_system_data_dir(), a->ui.ignored_update_version);
     a->ui.guide_key = sl_special_settings_load(sl_system_data_dir());
     sl_log_start();

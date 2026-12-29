@@ -8,6 +8,7 @@ compiler = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(compiler)
 with tempfile.TemporaryDirectory() as tmp:
     source = Path(tmp)
+    (source / 'pt-BR.json').write_text(json.dumps({'TITLE': '%d'}))
     for invalid in ({'TITLE': '%s'}, {'TITLE': '%n'}, {'OTHER': '%d'}, {'TITLE': ''}):
         (source / 'zh-CN.json').write_text(json.dumps({'TITLE': '%d'}))
         (source / 'en.json').write_text(json.dumps(invalid))

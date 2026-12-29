@@ -363,6 +363,7 @@ static int centered_y(sl_ui_renderer *r, const char *s, int size, int y, int hei
 }
 static const char *localized_title(sl_ui_renderer *r, uint64_t id, const char *fallback) {
     int language = sl_i18n_resolved(), slot = -1;
+    if (language == SL_LANG_PT_BR) language = SL_LANG_EN;
     for (int i = 0; i < 16; ++i)
         if (r->titles[i].id == id && r->titles[i].language == language) {
             slot = i;
@@ -821,12 +822,46 @@ static void draw_scene(sl_ui_renderer *r, const sl_ui_model *m, const sl_debug_s
         const sl_host *host = hosts->selected >= 0 && hosts->selected < hosts->count
                                   ? &hosts->hosts[hosts->selected]
                                   : NULL;
-        if (!sl_ui_adding_host(m) && host && !sl_ui_game_count(m)) {
-            sl_gfx_color state = !sl_host_online(host, m->now) ? muted
-                                 : host->paired                ? green
-                                                               : amber;
-            rounded(r->renderer, (sl_gfx_rect){588, 270, 104, 78}, 22, mix(bg, state, .13f));
-            monitor(r->renderer, 615, 288, 50, state);
+        const bool adding_host = sl_ui_adding_host(m);
+        if (adding_host || (host && !sl_ui_game_count(m))) {
+            const bool paired = !adding_host && host->paired;
+            const bool online = !adding_host && sl_host_online(host, m->now);
+            const sl_gfx_color pc_ink = online ? (paired ? green : amber) : muted;
+            const sl_gfx_color net_ink = m->network_ok ? green : muted;
+            const sl_gfx_color colors[] = {pc_ink, accent, net_ink};
+            const char *titles[] = {sl_tr(SL_T_HOME_COMPUTER),
+                                   sl_tr(SL_T_HOME_CONTROLLER), sl_tr(SL_T_HOME_NETWORK)};
+            const char *values[] = {
+                adding_host ? sl_tr(SL_T_HOME_CONNECT_HINT)
+                            : online ? sl_tr(paired ? SL_T_PAIRED : SL_T_UNPAIRED)
+                                     : sl_tr(SL_T_HOST_OFFLINE),
+                sl_tr(SL_T_HOME_CONTROLLER_VALUE),
+                m->network_ok ? sl_tr(SL_T_HOME_CONNECTED_NETWORK) : sl_tr(SL_T_NO_NETWORK)
+            };
+            const int y = 221;
+            for (int i = 0; i < 3; ++i) {
+                int x = 72 + i * 384;
+                rounded(r->renderer, (sl_gfx_rect){x, y, 368, 156}, 17,
+                        (sl_gfx_color){19, 35, 54, 232});
+                rounded(r->renderer, (sl_gfx_rect){x+7, y+7, 354, 4}, 2, colors[i]);
+                if (i == 0) monitor(r->renderer, x+153, y+24, 62, colors[i]);
+                if (i == 1) {
+                    rounded(r->renderer, (sl_gfx_rect){x+146, y+25, 76, 40}, 12, colors[i]);
+                    rounded(r->renderer, (sl_gfx_rect){x+149, y+28, 70, 34}, 10, bg);
+                    rect(r->renderer, (sl_gfx_rect){x+159,y+37,20,6},colors[i]);
+                    rect(r->renderer, (sl_gfx_rect){x+166,y+30,6,20},colors[i]);
+                    rounded(r->renderer,(sl_gfx_rect){x+196,y+34,8,8},4,colors[i]);
+                    rounded(r->renderer,(sl_gfx_rect){x+206,y+44,8,8},4,colors[i]);
+                }
+                if (i == 2) {
+                    for (int k = 0; k < 4; ++k)
+                        rounded(r->renderer,(sl_gfx_rect){x+151+k*18,y+64-(k+1)*10,13,(k+1)*10},3,colors[i]);
+                }
+                int tw = text_width(r, titles[i], 30);
+                draw_text(r, titles[i], x + (368-tw)/2, y+77, 354, 42, 30, fg);
+                int vw = text_width(r, values[i], 24);
+                draw_text(r, values[i], x + (368-vw)/2, y+117, 354, 34, 24, colors[i]);
+            }
         }
         rect(r->renderer, (sl_gfx_rect){52, 612, 1176, 1}, (sl_gfx_color){78, 103, 124, 45});
     }

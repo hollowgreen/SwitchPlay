@@ -506,6 +506,21 @@ static void fail(sl_runtime *r, const char *s) {
     snprintf(e.text, sizeof(e.text), "%s", s);
     post(r, e);
 }
+#if NSL_HAVE_SNS
+/* Numeric, bounded support code: never include a peer ID, certificate, key,
+ * ticket, IP, or SDK error text in the UI. Capture before teardown. */
+static void sns_support_code(sl_runtime *r, char *out, size_t size, const char *base,
+                             unsigned stage) {
+    sl_sns_stats stats = {0};
+    if (r->sns)
+        sl_sns_get_stats(r->sns, &stats);
+    snprintf(out, size, "%s\nSDR %u/%d/%d/%d  TX:%llu RX:%llu", base,
+             stage, (int)stats.terminal_source, stats.sdk_state,
+             r->sns ? sl_sns_end_reason(r->sns) : 0,
+             (unsigned long long)stats.datagrams_sent,
+             (unsigned long long)stats.datagrams_received);
+}
+#endif
 static void publish_test(sl_runtime *, sl_network_test_view);
 static void fail_network_test(sl_runtime *);
 static bool test_error_pending(sl_runtime *r) {
@@ -1566,7 +1581,12 @@ static void cloud_stream_result(IHS_StreamingResult result, const sl_remote_mate
                 fail_network_test(r);
                 return;
             }
-            rejected(NULL, NULL, IHS_StreamingTransportUnavailable, ctx);
+            pthread_mutex_lock(&r->lock);
+            r->request_terminal = true;
+            pthread_mutex_unlock(&r->lock);
+            char message[192];
+            sns_support_code(r, message, sizeof(message), sl_tr(SL_T_CANNOT_CONNECT), 1);
+            fail_control(r, message);
             return;
         }
         r->session_info = (IHS_SessionInfo){.steamId = m->steam_id, .sessionKeyLen = m->key_size};
@@ -1978,14 +1998,22 @@ static void fail_network_test(sl_runtime *r) {
     /* Original failed test is already closed, but manager state6/ID remains
      * until finished(int)->OnActionCancel. Do not turn this into an automatic
      * Stop, a retry, a successful result, or a new ordinary request (RE §124). */
+    sl_network_test_view view = {.phase = SL_TEST_FAILED};
+#if NSL_HAVE_SNS
+    bool sdr = r->sns != NULL;
+    if (sdr)
+        sns_support_code(r, view.error, sizeof(view.error), sl_tr(SL_T_CANNOT_CONNECT), 2);
+#endif
+    unsigned port = r->session_info.address.port;
     stop_network_test(r);
     pthread_mutex_lock(&r->lock);
     r->facts.failed = r->facts.test_failure_pending = true;
-    unsigned port = r->session_info.address.port;
     pthread_mutex_unlock(&r->lock);
-    sl_network_test_view view = {.phase = SL_TEST_FAILED};
-    snprintf(view.error, sizeof(view.error), sl_tr(SL_T_TEST_FAILED_DETAIL), r->active.host.name,
-             port);
+#if NSL_HAVE_SNS
+    if (!sdr)
+#endif
+        snprintf(view.error, sizeof(view.error), sl_tr(SL_T_TEST_FAILED_DETAIL), r->active.host.name,
+                 port);
     sl_log(view.error);
     publish_test(r, view);
 }
@@ -2219,8 +2247,14 @@ static void execute(sl_runtime *r, sl_command cmd) {
     } else if (cmd.type == SL_CMD_STREAM) {
         if (!retry_test) {
             bool readable = !cmd.test_only && sl_network_stats_load(sl_system_data_dir(), NULL);
-            unsigned action = sl_network_stats_connect_action(
-                cmd.test_only ? 2 : 0, r->settings.config->enable_video_streaming, readable);
+            /* A cloud route can fail the optional bandwidth probe even though the
+             * ordinary player is viable. Never fabricate passing stats. Explicit
+             * tests and the normal LAN first-connect test retain their behavior. */
+            IHS_HostInfo local_info;
+            bool cloud_only = !local_host(r, cmd.host.client_id, &local_info);
+            unsigned action = sl_network_stats_connect_action_route(
+                cmd.test_only ? 2 : 0, r->settings.config->enable_video_streaming,
+                readable, cloud_only);
             r->test_active = action != 0;
         }
         if (r->test_active)
@@ -2637,6 +2671,16 @@ static void *worker_main(void *ctx) {
         }
         if (finished && r->session) {
             bool had_video = r->first_reported;
+#if NSL_HAVE_SNS
+            if (r->sns && !had_video && !host_stopped) {
+                char message[192];
+                sns_support_code(r, message, sizeof(message), sl_tr(SL_T_SESSION_FAILED), 5);
+                stop_session(r);
+                fail(r, message);
+                start_discovery(r);
+                continue;
+            }
+#endif
             bool normal = (stop_session(r) || host_stopped) && had_video;
             post(r, (sl_runtime_event){.type = SL_EVENT_STOPPED, .account = normal ? 0 : 1});
             start_discovery(r);
@@ -2670,16 +2714,20 @@ static void *worker_main(void *ctx) {
                     if (r->test_active)
                         fail_network_test(r);
                     else {
+                        char message[192];
+                        sns_support_code(r, message, sizeof(message), sl_tr(SL_T_SESSION_FAILED), 3);
                         stop_session(r);
-                        fail(r, sl_tr(SL_T_SESSION_FAILED));
+                        fail(r, message);
                     }
                 }
             } else if (state == SL_SNS_FAILED || state == SL_SNS_CLOSED) {
                 if (r->test_active)
                     fail_network_test(r);
                 else {
+                    char message[192];
+                    sns_support_code(r, message, sizeof(message), sl_tr(SL_T_CANNOT_CONNECT), 4);
                     stop_session(r);
-                    fail(r, sl_tr(SL_T_CANNOT_CONNECT));
+                    fail(r, message);
                 }
             }
         }
@@ -2742,8 +2790,18 @@ static void *worker_main(void *ctx) {
         if (r->session &&
             sl_connection_wait_expired(IHS_SessionIsConnectionPending(r->session),
                                        r->connect_wait_tick, sl_connection_wait_tick(now))) {
-            stop_session(r);
-            fail(r, sl_tr(SL_T_SESSION_FAILED));
+#if NSL_HAVE_SNS
+            if (r->sns) {
+                char message[192];
+                sns_support_code(r, message, sizeof(message), sl_tr(SL_T_SESSION_FAILED), 6);
+                stop_session(r);
+                fail(r, message);
+            } else
+#endif
+            {
+                stop_session(r);
+                fail(r, sl_tr(SL_T_SESSION_FAILED));
+            }
         }
 #if NSL_DIAGNOSTICS
         udp_poll(r);

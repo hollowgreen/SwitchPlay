@@ -76,7 +76,14 @@ int main(void) {
     sl_ui_stopped(&m, true);
     assert(!strcmp(m.layout.title, "Stream interrupted"));
     assert(!strcmp(m.error, "Connection lost"));
-    for (int lang = SL_LANG_ZH_CN; lang <= SL_LANG_EN; ++lang) {
+    sl_i18n_load(dir, "pt_BR.UTF-8");
+    assert(!strcmp(sl_tr(SL_T_SETTINGS), "Configurações"));
+    assert(sl_i18n_save(dir, SL_LANG_PT_BR));
+    sl_i18n_load(dir, "en");
+    assert(sl_i18n_language() == SL_LANG_PT_BR);
+    assert(!strcmp(sl_tr(SL_T_LANGUAGE), "Idioma"));
+    assert(sl_i18n_save(dir, SL_LANG_SYSTEM));
+    for (int lang = SL_LANG_ZH_CN; lang <= SL_LANG_PT_BR; ++lang) {
         sl_i18n_set(lang);
         for (int id = 0; id < SL_T_COUNT; ++id)
             assert(sl_tr(id)[0]);

@@ -123,6 +123,10 @@ bool sl_network_stats_load(const char *directory, sl_network_stats_average *outp
 unsigned sl_network_stats_connect_action(unsigned requested, bool video, bool readable) {
     return requested == 0 && video && !readable ? 3 : requested;
 }
+unsigned sl_network_stats_connect_action_route(unsigned requested, bool video, bool readable,
+                                               bool cloud_only) {
+    return sl_network_stats_connect_action(requested, video, readable || cloud_only);
+}
 static void little32(uint8_t *out, uint32_t value) {
     for (unsigned i = 0; i < 4; ++i)
         out[i] = (uint8_t)(value >> (i * 8));

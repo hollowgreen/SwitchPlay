@@ -40,7 +40,7 @@ bool sl_system_init(void) {
         fonts = sockets = false;
         return false;
     }
-    mkdir("sdmc:/switch/nsteamlink", 0777);
+    mkdir("sdmc:/switch/switchplay", 0777);
 #if NSL_DIAGNOSTICS
     if (__nxlink_host.s_addr) {
         log_fd = nxlinkConnectToHost(false, false);
@@ -79,7 +79,7 @@ bool sl_system_random(void *data, size_t size) {
     return true;
 }
 const char *sl_system_data_dir(void) {
-    return "sdmc:/switch/nsteamlink";
+    return "sdmc:/switch/switchplay";
 }
 const void *sl_system_font(int index, size_t *size, const char **path) {
     *path = NULL;
@@ -148,6 +148,8 @@ const char *sl_system_locale(void) {
     if (R_SUCCEEDED(result) && (language == SetLanguage_ZHCN || language == SetLanguage_ZHTW ||
                                 language == SetLanguage_ZHHANS || language == SetLanguage_ZHHANT))
         return "zh-CN";
+    if (R_SUCCEEDED(result) && (language == SetLanguage_PT || language == SetLanguage_PTBR))
+        return "pt-BR";
     return "en";
 }
 

@@ -41,7 +41,7 @@ const char *sl_system_data_dir(void) {
         return env;
     static char path[512];
     const char *home = getenv("HOME");
-    snprintf(path, sizeof(path), "%s/.nsteamlink", home ? home : ".");
+    snprintf(path, sizeof(path), "%s/.switchplay", home ? home : ".");
     return path;
 }
 const void *sl_system_font(int index, size_t *size, const char **path) {

@@ -62,6 +62,18 @@ bool sl_system_preflight(int argc, char **argv) {
     /* libnx console uses its framebuffer, not SDL/Mesa. The built-in font is
      * ASCII: deliberately use the English resource before loading preferences. */
     sl_i18n_set(SL_LANG_EN);
+    /* The custom NRO does not install a HOME entry, so upstream remains untouched. */
+    if (!consoleInit(NULL)) return false;
+    printf("SwitchPlay test: open full-memory hbmenu by holding R while launching a game.\nPress B to return.\n");
+    padConfigureInput(1, HidNpadStyleSet_NpadStandard);
+    PadState return_pad; padInitializeDefault(&return_pad);
+    while (appletMainLoop()) {
+        padUpdate(&return_pad);
+        if (padGetButtonsDown(&return_pad) & HidNpadButton_B) break;
+        consoleUpdate(NULL);
+    }
+    consoleExit(NULL);
+    return false;
     if (!consoleInit(NULL))
         return false;
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);

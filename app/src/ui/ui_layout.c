@@ -6,7 +6,7 @@
 #if NSL_TEST_FORCE_1080
 #define UI_APP_VERSION NSL_APP_VERSION " [1080p TEST]"
 #else
-#define UI_APP_VERSION NSL_APP_VERSION
+#define UI_APP_VERSION NSL_APP_VERSION " T2"
 #endif
 static void text(sl_layout *l, int x, int y, int size, const char *s) {
     if (l->label_count == 16)
@@ -130,11 +130,9 @@ void sl_ui_layout(sl_ui_model *m) {
         bool ready = h && h->paired && online;
         int games = sl_ui_game_count(m);
         if (adding) {
-            if (!r->count)
-                center(l, 248, 30, sl_tr(SL_T_SEARCHING));
-            button(l, 31, 320, 320, 640, 72, sl_tr(SL_T_ENTER_IP), SL_OPEN_MANUAL, 0, false);
-            button(l, 30, 320, 408, 640, 72, sl_tr(SL_T_SHOW_PAIR_CODE), SL_OPEN_REMOTE_PAIR, 0,
-                   false);
+            button(l, 31, 360, 418, 560, 72, sl_tr(SL_T_ENTER_IP), SL_OPEN_MANUAL, 0, false);
+            button(l, 30, 280, 507, 720, 82, sl_tr(SL_T_HOME_PAIR_PRIMARY), SL_OPEN_REMOTE_PAIR, 0,
+                   true);
             if (!m->cloud_ready) {
                 sl_control *pair = &l->controls[l->count - 1];
                 pair->disabled = true;
@@ -161,7 +159,7 @@ void sl_ui_layout(sl_ui_model *m) {
                     l->controls[l->count - 1].disabled = !ready;
                 }
             } else {
-                center(l, 360, 44,
+                center(l, 402, 30,
                        sl_tr(!m->network_ok ? SL_T_NO_NETWORK
                              : !online      ? SL_T_HOST_OFFLINE
                              : h->paired    ? SL_T_READY
@@ -169,10 +167,10 @@ void sl_ui_layout(sl_ui_model *m) {
                 l->labels[l->label_count - 1].pairing = online && !h->paired;
                 l->labels[l->label_count - 1].muted = !online;
                 if (!online && m->network_ok)
-                    center(l, 432, 24, sl_tr(SL_T_SEARCHING_AUTO));
+                    center(l, 454, 24, sl_tr(SL_T_SEARCHING_AUTO));
                 if (online)
-                    button(l, 30, 448, 472, 384, 80,
-                           h->paired ? sl_tr(SL_T_OPEN_STEAM) : sl_tr(SL_T_PAIR_CONNECT), SL_START,
+                    button(l, 30, 310, 474, 660, 92,
+                           h->paired ? sl_tr(SL_T_HOME_PLAY) : sl_tr(SL_T_PAIR_CONNECT), SL_START,
                            0, true);
             }
         }
@@ -318,10 +316,9 @@ void sl_ui_layout(sl_ui_model *m) {
             value_row(l, 0, sl_tr(SL_T_LANGUAGE), SL_OPEN_LANGUAGE,
                       sl_tr(sl_i18n_language() == SL_LANG_ZH_CN ? SL_T_CHINESE
                             : sl_i18n_language() == SL_LANG_EN  ? SL_T_ENGLISH
-                                                                : SL_T_SYSTEM_LANGUAGE));
-            row(l, 1, sl_tr(SL_T_UPDATE_CHECK), SL_UPDATE_CHECK, 0);
-            row(l, 2, sl_tr(SL_T_SHORTCUT), SL_OPEN_SHORTCUT, 0);
-            value_row(l, 3, sl_tr(SL_T_GUIDE_KEY), SL_OPEN_GUIDE_KEY,
+                                                                : sl_i18n_language() == SL_LANG_PT_BR ? SL_T_PORTUGUESE
+                                                                  : SL_T_SYSTEM_LANGUAGE));
+            value_row(l, 1, sl_tr(SL_T_GUIDE_KEY), SL_OPEN_GUIDE_KEY,
                       sl_tr(m->guide_key == SL_GUIDE_KEY_CAPTURE ? SL_T_GUIDE_KEY_CAPTURE
                                                                : SL_T_GUIDE_KEY_OFF));
             break;
@@ -335,6 +332,7 @@ void sl_ui_layout(sl_ui_model *m) {
             row(l, 0, sl_tr(SL_T_SYSTEM_LANGUAGE), SL_SET_LANGUAGE, SL_LANG_SYSTEM);
             row(l, 1, sl_tr(SL_T_CHINESE), SL_SET_LANGUAGE, SL_LANG_ZH_CN);
             row(l, 2, sl_tr(SL_T_ENGLISH), SL_SET_LANGUAGE, SL_LANG_EN);
+            row(l, 3, sl_tr(SL_T_PORTUGUESE), SL_SET_LANGUAGE, SL_LANG_PT_BR);
             break;
         case SL_BANDWIDTH:
             if (!sl_bitrate_valid(m->store.bitrate_kbps)) {

@@ -22,3 +22,7 @@ bool sl_network_stats_save_session(const char *directory, IHS_Session *);
  * Other explicit test actions bypass the automatic file/video condition. */
 unsigned sl_network_stats_connect_action(unsigned requested, bool video_enabled,
                                          bool stats_readable);
+
+/* SwitchPlay starts ordinary cloud-only streams directly; explicit tests stay explicit. */
+unsigned sl_network_stats_connect_action_route(unsigned requested, bool video_enabled,
+                                               bool stats_readable, bool cloud_only);

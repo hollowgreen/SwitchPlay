@@ -4,7 +4,7 @@ add_custom_command(OUTPUT "${NSL_I18N_DIR}/i18n_keys.h" "${NSL_I18N_DIR}/i18n_da
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/compile-i18n.py"
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/i18n" "${NSL_I18N_DIR}"
     DEPENDS "${CMAKE_SOURCE_DIR}/scripts/compile-i18n.py"
-        resources/i18n/zh-CN.json resources/i18n/en.json VERBATIM)
+        resources/i18n/zh-CN.json resources/i18n/en.json resources/i18n/pt-BR.json VERBATIM)
 add_custom_target(nsl_i18n DEPENDS "${NSL_I18N_DIR}/i18n_keys.h" "${NSL_I18N_DIR}/i18n_data.h")
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
@@ -241,7 +241,7 @@ if(NSL_PLATFORM STREQUAL "switch")
             "${CMAKE_SOURCE_DIR}/packaging/switch/application.json"
             "${CMAKE_SOURCE_DIR}/assets/branding/icon.jpg" VERBATIM)
     target_sources(nsl_platform PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/shortcut_template.c")
-    set(NSL_NACP_NAME "NSteamLink")
+    set(NSL_NACP_NAME "SwitchPlay Test 2")
     if(NSL_TEST_FORCE_1080)
         set(NSL_NACP_NAME "NSteamLink 1080p Test")
     endif()
