@@ -4,7 +4,7 @@
 <h1 align="center">SwitchPlay</h1>
 <p align="center"><strong>Steam Remote Play no Nintendo Switch • Homebrew • Português (Brasil)</strong></p>
 <p align="center">
-  <a href="https://github.com/hollowgreen/SwitchPlay/releases/latest"><img alt="Baixar release" src="https://img.shields.io/github/v/release/hollowgreen/SwitchPlay?include_prereleases"></a>
+  <a href="https://github.com/hollowgreen/SwitchPlay/releases"><img alt="Baixar release" src="https://img.shields.io/github/v/release/hollowgreen/SwitchPlay?include_prereleases"></a>
   <img alt="GPLv3" src="https://img.shields.io/badge/licen%C3%A7a-GPLv3-blue">
   <img alt="Homebrew" src="https://img.shields.io/badge/Nintendo%20Switch-homebrew-red">
 </p>
