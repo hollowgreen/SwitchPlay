@@ -5,6 +5,7 @@
 #include <curl/curl.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <mbedtls/sha256.h>
 #include <mbedtls/version.h>
 #include <pthread.h>
@@ -189,6 +190,35 @@ static bool file_digest(const char *path, uint64_t *size, uint8_t digest[32]) {
     fclose(f);
     return ok;
 }
+static uint64_t le64(const unsigned char *p) {
+    uint64_t v = 0;
+    for (unsigned i = 0; i < 8; ++i) v |= (uint64_t)p[i] << (8 * i);
+    return v;
+}
+bool sl_update_is_switchplay_nro(const char *path, void *context) {
+    (void)context;
+    FILE *f = path ? fopen(path, "rb") : NULL;
+    if (!f) return false;
+    unsigned char h[40], title[512];
+    bool ok = fread(h, 1, 32, f) == 32 && !memcmp(h + 16, "NRO0", 4);
+    uint32_t image = ok ? (uint32_t)h[24] | (uint32_t)h[25] << 8 |
+                          (uint32_t)h[26] << 16 | (uint32_t)h[27] << 24 : 0;
+    ok = ok && image >= 128 && image <= NRO_LIMIT &&
+         !fseek(f, (long)image, SEEK_SET) && fread(h, 1, 40, f) == 40 &&
+         !memcmp(h, "ASET", 4);
+    uint64_t offset = ok ? le64(h + 24) : 0, bytes = ok ? le64(h + 32) : 0;
+    ok = ok && offset >= 40 && offset <= NRO_LIMIT && bytes >= sizeof(title) &&
+         ((uint64_t)image + offset) <= (uint64_t)LONG_MAX &&
+         !fseek(f, (long)((uint64_t)image + offset), SEEK_SET) &&
+         fread(title, 1, sizeof(title), f) == sizeof(title);
+    fclose(f);
+    if (!ok || !memchr(title, 0, sizeof(title))) return false;
+    /* The original app's title is intentionally not accepted. Only the branded
+     * SwitchPlay family may be replaced, including when hbmenu omits argv[0]. */
+    return !strncmp((const char *)title, "Switch Play Oficial V", 21) ||
+           !strcmp((const char *)title, "SwitchPlay Test 2") ||
+           !strcmp((const char *)title, "SwitchPlay Test");
+}
 static bool valid_nro(const char *path, uint64_t size) {
     unsigned char h[32];
     FILE *f = fopen(path, "rb");
@@ -224,6 +254,12 @@ static void check(sl_updater *u) {
     sl_update_release release;
     bool valid = u->fetch(SL_UPDATE_API, JSON_LIMIT, &data, &size, u->context) &&
                  sl_update_parse_release(data, size, &release) && release.nro_size <= NRO_LIMIT;
+    if (!valid && !stopping(u)) {
+        free(data);
+        data = NULL; size = 0;
+        valid = u->fetch(SL_UPDATE_FALLBACK_API, JSON_LIMIT, &data, &size, u->context) &&
+                sl_update_parse_release(data, size, &release) && release.nro_size <= NRO_LIMIT;
+    }
     bool found = valid && sl_update_newer(release.version, u->current);
     free(data);
     pthread_mutex_lock(&u->lock);

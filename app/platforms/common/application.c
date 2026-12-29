@@ -107,25 +107,21 @@ static void runtime_events(application *a) {
 }
 /* D-060: the NRO that was launched is replaced, and the HOME shortcut's copy
  * with it. Without a launched NRO on the SD card there is nothing to check. */
-static sl_updater *start_updater(int argc, char **argv) {
+static sl_updater *start_updater(int argc, char **argv, bool *target_valid) {
+    *target_valid = false;
 #if NSL_TEST_FORCE_1080
-    /* Keep the private manual-test binary intact while testing. */
     (void)argc;
     (void)argv;
     return NULL;
 #elif defined(__SWITCH__)
-    size_t n = argc > 0 && argv && argv[0] ? strlen(argv[0]) : 0;
-    if (n <= 4 || strncmp(argv[0], "sdmc:/", 6) || strcmp(argv[0] + n - 4, ".nro"))
+    char path[512];
+    const char *launched = argc > 0 && argv ? argv[0] : NULL;
+    if (!sl_update_resolve_target(launched, path, sl_update_is_switchplay_nro, NULL))
         return NULL;
-    const char *name = strrchr(argv[0], '/');
-    struct stat st;
-    if (!name || strcmp(name + 1, "SwitchPlay.nro") || strstr(argv[0], "..") ||
-        stat(argv[0], &st) || !S_ISREG(st.st_mode))
-        return NULL;
-    const char *targets[] = {argv[0]};
+    *target_valid = true;
+    const char *targets[] = {path};
     return sl_updater_create(NSL_SEMANTIC_VERSION, targets, 1, NULL, NULL, NULL);
 #else
-    /* Desktop builds come from source; nothing to update in place. */
     (void)argc;
     (void)argv;
     return NULL;
@@ -206,9 +202,11 @@ static bool command(application *a, const sl_command *cmd) {
         /* Explicit click only. A completed worker waits idle, and is joined
          * before creating a fresh check, so retries never use a stale offer. */
         sl_updater_destroy(a->updater);
-        a->updater = a->runtime ? start_updater(a->argc, a->argv) : NULL;
+        bool target_valid = false;
+        a->updater = a->runtime ? start_updater(a->argc, a->argv, &target_valid) : NULL;
         if (!a->updater)
-            update_check_result(a, sl_tr(SL_T_UPDATE_UNAVAILABLE));
+            update_check_result(a, sl_tr(target_valid ? SL_T_UPDATE_CHECK_FAILED
+                                                      : SL_T_UPDATE_UNAVAILABLE));
         return true;
     }
     if (cmd->type == SL_CMD_IGNORE_UPDATE) {

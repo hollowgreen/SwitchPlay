@@ -8,8 +8,15 @@
 #define SL_UPDATE_REPOSITORY  "hollowgreen/SwitchPlay"
 #define SL_UPDATE_API         "https://api.github.com/repos/" SL_UPDATE_REPOSITORY "/releases/latest"
 #define SL_UPDATE_DOWNLOADS   "https://github.com/" SL_UPDATE_REPOSITORY "/releases/download/"
+#define SL_UPDATE_FALLBACK_API "https://raw.githubusercontent.com/" SL_UPDATE_REPOSITORY "/switchplay/updates/latest.json"
 #define SL_UPDATE_MAX_TARGETS 2
 
+/* Resolve one verified SwitchPlay executable, including hbmenu path variants.
+ * The callback must verify local NRO identity rather than just file existence. */
+typedef bool (*sl_update_probe_fn)(const char *path, void *context);
+bool sl_update_resolve_target(const char *launched, char out[512], sl_update_probe_fn probe,
+                              void *context);
+bool sl_update_is_switchplay_nro(const char *path, void *context);
 typedef struct sl_update_release {
     char version[16]; /* X.Y.Z, without the tag's leading v */
     char nro_name[128], nro_url[512], sums_url[512];

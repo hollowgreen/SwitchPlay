@@ -13,7 +13,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 **Não é necessário Sunshine, Moonlight, Android, VPN ou um servidor próprio.** A Steam deve estar aberta no PC, com Remote Play habilitado. A conexão pode ocorrer na rede local ou pela internet, conforme a disponibilidade do Steam Remote Play e da rede.
 
-> **Switch Play Oficial V1 — v1.0.0.** Nova versão pública do nosso fork comunitário, derivada do Teste 2 que funcionou em um Switch real. O atualizador V1 foi compilado e validado em testes de lógica, download simulado, verificação e recuperação; a atualização física no console ainda precisa de confirmação. O atraso percebido no Teste 2 foi praticamente imperceptível, mas isso não é garantia de desempenho universal.
+> **Switch Play Oficial V1 — v1.0.1.** Nova versão pública do nosso fork comunitário, derivada do Teste 2 que funcionou em um Switch real. O atualizador V1 foi compilado e validado em testes de lógica, download simulado, verificação e recuperação; a atualização física no console ainda precisa de confirmação. O atraso percebido no Teste 2 foi praticamente imperceptível, mas isso não é garantia de desempenho universal.
 
 ## Índice
 
@@ -32,7 +32,7 @@ Jogue os jogos do seu PC no Switch por meio do **Steam Remote Play**. O computad
 
 ## Baixar
 
-[**Baixe Switch Play Oficial V1**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v1.0.0).
+[**Baixe Switch Play Oficial V1**](https://github.com/hollowgreen/SwitchPlay/releases/tag/v1.0.1).
 
 | Arquivo | Uso |
 | --- | --- |
@@ -69,8 +69,8 @@ Não é preciso instalar o NSteamLink original para usar o SwitchPlay.
    sd:/switch/switchplay/SwitchPlay.nro
    ```
 3. No Switch, abra o Homebrew Menu em modo de memória completa, normalmente segurando **R** enquanto inicia um jogo.
-4. Abra **Switch Play Oficial V1**. Confira a versão **1.0.0**.
-5. Quem já usa o Teste 2 deve substituir somente o NRO uma vez. Os arquivos de configuração e pareamento da sua própria instalação ficam no cartão. As próximas versões poderão ser instaladas pelo aplicativo.
+4. Abra **Switch Play Oficial V1**. Confira a versão **1.0.1**.
+5. Quem já usa o Teste 2 deve substituir somente o NRO uma vez. Os arquivos de configuração e pareamento da sua própria instalação ficam no cartão. Se a V1.0.0 não localizar o NRO, substitua-o uma vez manualmente pela 1.0.1. As próximas versões poderão ser instaladas pelo aplicativo.
 
 O modo applet do Álbum não possui memória suficiente para a transmissão e não é compatível com esta versão. Não instale NSPs ou arquivos de chaves para usar o SwitchPlay.
 
@@ -106,7 +106,7 @@ Em **Configurações → Aplicativo → Idioma**, escolha **Português (Brasil)*
 4. Antes de substituir o NRO, verifica o SHA-256 publicado, tamanho e cabeçalho do executável. Se a verificação ou a transferência falhar, não instala o arquivo.
 5. Após a instalação, feche e abra o aplicativo novamente. Os dados de pareamento e preferências permanecem no cartão.
 
-Para versões futuras, o repositório deve publicar uma release pública normal, com tag semântica crescente no formato vX.Y.Z, os arquivos SwitchPlay.nro e SHA256SUMS.txt. Releases de teste e versões antigas não são instaladas pelo atualizador. O primeiro download da V1 deve ser manual, pois o Teste 2 ainda não tinha este botão.
+Para versões futuras, o repositório deve publicar uma release pública normal, com tag semântica crescente no formato vX.Y.Z, os arquivos SwitchPlay.nro e SHA256SUMS.txt. Releases de teste e versões antigas não são instaladas pelo atualizador. O primeiro download da V1 deve ser manual, pois o Teste 2 ainda não tinha este botão. A V1.0.1 reconhece caminhos relativos/absolutos do hbmenu, valida o nome interno do NRO e tenta o manifesto público deste mesmo repositório quando a API do GitHub não está disponível.
 
 ## Solução de problemas
 
@@ -144,7 +144,7 @@ Base: NSteamLink **v0.7.3**, commit [55e1341](https://github.com/kxn/nsteamlink/
 O fork contém a árvore de código-fonte e os scripts do projeto-base. Use Git para obter também as dependências versionadas:
 
 ```bash
-git clone --recurse-submodules --branch v1.0.0 https://github.com/hollowgreen/SwitchPlay.git
+git clone --recurse-submodules --branch v1.0.1 https://github.com/hollowgreen/SwitchPlay.git
 cd SwitchPlay
 git submodule update --init --recursive
 ```

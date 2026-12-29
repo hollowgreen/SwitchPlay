@@ -93,16 +93,17 @@ static void digests(void) {
 
 /* Fake network: one release, its checksums and a download body. */
 typedef struct fake {
-    const char *json;
+    const char *json, *fallback_json;
     const void *payload;
     size_t payload_size;
     bool fail_download;
-    int api_calls;
+    int api_calls, fallback_calls;
 } fake;
 static bool fake_fetch(const char *url, size_t limit, unsigned char **data, size_t *size,
                        void *ctx) {
     fake *f = ctx;
     const char *body = !strcmp(url, SL_UPDATE_API)     ? (++f->api_calls, f->json)
+                       : !strcmp(url, SL_UPDATE_FALLBACK_API) ? (++f->fallback_calls, f->fallback_json)
                        : !strcmp(url, DL "SHA256SUMS.txt") ? sums
                                                        : NULL;
     if (!body || strlen(body) > limit)
@@ -244,7 +245,42 @@ static void nothing_to_install(void) {
     sl_updater_destroy(u);
 }
 
+typedef struct known_paths { const char *a, *b; } known_paths;
+static bool own_path(const char *path, void *ctx) {
+    known_paths *p = ctx;
+    return (p->a && !strcmp(path, p->a)) || (p->b && !strcmp(path, p->b));
+}
+static void paths(void) {
+    const char *standard = "sdmc:/switch/switchplay/SwitchPlay.nro";
+    known_paths known = {standard, NULL};
+    char out[512];
+    assert(sl_update_resolve_target(NULL, out, own_path, &known) && !strcmp(out, standard));
+    assert(sl_update_resolve_target("/switch/switchplay/SwitchPlay.nro", out, own_path, &known) && !strcmp(out, standard));
+    assert(sl_update_resolve_target("switch/switchplay/SwitchPlay.nro", out, own_path, &known) && !strcmp(out, standard));
+    assert(sl_update_resolve_target("\"sdmc:/switch/switchplay/SwitchPlay.nro\"", out, own_path, &known) && !strcmp(out, standard));
+    assert(sl_update_resolve_target("sdmc://switch/switchplay/SwitchPlay.nro", out, own_path, &known) && !strcmp(out, standard));
+    known.b = "sdmc:/switch/SwitchPlay.nro";
+    assert(!sl_update_resolve_target(NULL, out, own_path, &known));
+    assert(sl_update_resolve_target(known.b, out, own_path, &known) && !strcmp(out, known.b));
+    known = (known_paths){"sdmc:/switch/switchplay/SwitchPlay (1).nro", NULL};
+    assert(sl_update_resolve_target(known.a, out, own_path, &known) && !strcmp(out, known.a));
+    assert(!sl_update_resolve_target("sdmc:/switch/../test.nro", out, own_path, &known));
+    assert(!sl_update_resolve_target("other:/switch/SwitchPlay.nro", out, own_path, &known));
+    assert(!sl_update_resolve_target("sdmc:/switch/Other.nro", out, own_path, &known));
+}
+static void fallback(void) {
+    fake f = {.json = NULL, .fallback_json = release_json, .payload = PAYLOAD,
+              .payload_size = sizeof(PAYLOAD)};
+    const char *targets[] = {"/nonexistent/launched.nro"};
+    sl_updater *u = sl_updater_create("0.2.1", targets, 1, fake_fetch, fake_download, &f);
+    assert(u);
+    wait_for(u, SL_UPDATE_AVAILABLE);
+    sl_updater_destroy(u);
+    assert(f.api_calls == 1 && f.fallback_calls == 1);
+}
 int main(void) {
+    paths();
+    fallback();
     parse();
     versions();
     digests();

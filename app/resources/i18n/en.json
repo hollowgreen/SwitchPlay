@@ -203,5 +203,5 @@
   "UPDATE_CHECKING": "Checking GitHub...",
   "UPDATE_CURRENT": "You have the latest version.",
   "UPDATE_CHECK_FAILED": "Could not check GitHub.\nCheck your connection and retry.",
-  "UPDATE_UNAVAILABLE": "Open SwitchPlay.nro from hbmenu.\nUpdates require the file on the SD card."
+  "UPDATE_UNAVAILABLE": "SwitchPlay NRO not found.\nCheck /switch/switchplay."
 }

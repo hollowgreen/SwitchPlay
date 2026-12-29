@@ -203,5 +203,5 @@
   "UPDATE_CHECKING": "正在检查 GitHub…",
   "UPDATE_CURRENT": "已是最新版本。",
   "UPDATE_CHECK_FAILED": "无法检查 GitHub。\n请检查网络后重试。",
-  "UPDATE_UNAVAILABLE": "请从 hbmenu 打开 SwitchPlay.nro。\n更新需要 SD 卡上的文件。"
+  "UPDATE_UNAVAILABLE": "未找到 SwitchPlay NRO。\n请检查 /switch/switchplay。"
 }

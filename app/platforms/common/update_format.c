@@ -2,10 +2,50 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #define JSMN_STATIC
 #define JSMN_STRICT
 #include "jsmn.h"
 
+static bool normalize_sd(const char *launched, char out[512]) {
+    if (!launched || !*launched) return false;
+    size_t n = strlen(launched);
+    if (n >= 500) return false;
+    char path[512];
+    if (launched[0] == '"' && n >= 2 && launched[n - 1] == '"') {
+        memcpy(path, launched + 1, n - 2); path[n - 2] = 0;
+    } else strcpy(path, launched);
+    for (char *p = path; *p; ++p) if (*p == '\\') *p = '/';
+    const char *relative = path;
+    if (!strncasecmp(relative, "sdmc:", 5)) relative += 5;
+    else if (*relative != '/' && strncasecmp(relative, "switch/", 7)) return false;
+    while (*relative == '/') ++relative;
+    if (!*relative || strchr(relative, ':') || strstr(relative, "..")) return false;
+    size_t len = strlen(relative);
+    if (len < 5 || strcasecmp(relative + len - 4, ".nro")) return false;
+    return snprintf(out, 512, "sdmc:/%s", relative) < 512;
+}
+bool sl_update_resolve_target(const char *launched, char out[512], sl_update_probe_fn probe,
+                              void *context) {
+    if (!probe || !out) return false;
+    out[0] = 0;
+    char candidate[512];
+    if (normalize_sd(launched, candidate) && probe(candidate, context)) {
+        strcpy(out, candidate); return true;
+    }
+    /* Narrow fallback: do not scan the SD card and do not touch an unrelated NRO.
+     * Ambiguous copies are rejected rather than updating an arbitrary file. */
+    static const char *const known[] = {
+        "sdmc:/switch/switchplay/SwitchPlay.nro", "sdmc:/switch/SwitchPlay.nro",
+        "sdmc:/SwitchPlay.nro"
+    };
+    for (unsigned i = 0; i < sizeof(known)/sizeof(known[0]); ++i)
+        if (probe(known[i], context)) {
+            if (out[0]) { out[0] = 0; return false; }
+            strcpy(out, known[i]);
+        }
+    return out[0] != 0;
+}
 static bool equal(const char *s, const jsmntok_t *t, const char *value) {
     return (size_t)(t->end - t->start) == strlen(value) &&
            !memcmp(s + t->start, value, strlen(value));

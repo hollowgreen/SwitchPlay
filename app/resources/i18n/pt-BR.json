@@ -203,5 +203,5 @@
   "UPDATE_CHECKING": "Consultando GitHub...",
   "UPDATE_CURRENT": "Você já tem a versão mais recente.",
   "UPDATE_CHECK_FAILED": "Não foi possível consultar o GitHub.\nConfira a conexão e tente novamente.",
-  "UPDATE_UNAVAILABLE": "Abra SwitchPlay.nro pelo Homebrew Menu.\nA atualização requer o arquivo no SD."
+  "UPDATE_UNAVAILABLE": "Não localizei o NRO do SwitchPlay.\nConfira a pasta /switch/switchplay."
 }
