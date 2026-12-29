@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
 
 project(nsteamlink
-    VERSION 1.0.1
+    VERSION 1.0.2
     DESCRIPTION "Steam Remote Play client for Nintendo Switch"
     LANGUAGES C CXX)
 

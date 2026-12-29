@@ -1,4 +1,5 @@
 #include "platform/shortcut.h"
+#include "../common/updater.h"
 #include "../common/shortcut_package.h"
 #include <errno.h>
 #include <stdio.h>
@@ -9,12 +10,11 @@
 #include <unistd.h>
 extern const unsigned char sl_shortcut_template[];
 extern const size_t sl_shortcut_template_size;
-static char source_path[1024];
 void sl_shortcut_source(int argc, char **argv) {
-    source_path[0] = 0;
-    if (argc > 0 && argv && argv[0] && !strncmp(argv[0], "sdmc:/", 6) &&
-        strlen(argv[0]) < sizeof(source_path))
-        strcpy(source_path, argv[0]);
+    /* The forwarder references only the canonical installed SwitchPlay NRO.
+     * Never copy a user-selected file or replace another app. */
+    (void)argc;
+    (void)argv;
 }
 static void wipe(void *ptr, size_t size) {
     volatile unsigned char *p = ptr;
@@ -52,68 +52,8 @@ static Result header_key(unsigned char key[32]) {
     splCryptoExit();
     return rc;
 }
-static bool valid_nro(FILE *f) {
-    unsigned char h[32];
-    struct stat st;
-    if (fstat(fileno(f), &st) || st.st_size < 128 || fread(h, 1, sizeof(h), f) != sizeof(h))
-        return false;
-    uint32_t size;
-    memcpy(&size, h + 24, 4);
-    rewind(f);
-    return !memcmp(h + 16, "NRO0", 4) && size >= 128 && size <= st.st_size;
-}
 static bool prepare_nro(void) {
-    /* No fallback to an unrelated older file when a netloader path is unavailable. */
-    FILE *in = source_path[0] ? fopen(source_path, "rb") : NULL;
-    if (!in)
-        return false;
-    if (!valid_nro(in)) {
-        fclose(in);
-        return false;
-    }
-    if (!strcmp(source_path, SL_SHORTCUT_PATH)) {
-        fclose(in);
-        return true;
-    }
-    if ((mkdir("sdmc:/switch", 0777) && errno != EEXIST) ||
-        (mkdir("sdmc:/switch/nsteamlink", 0777) && errno != EEXIST)) {
-        fclose(in);
-        return false;
-    }
-    const char *temp = SL_SHORTCUT_PATH ".installing";
-    /* Exclusive creation: do not overwrite a file left by another operation. */
-    FILE *out = fopen(temp, "wbx");
-    if (!out) {
-        fclose(in);
-        return false;
-    }
-    unsigned char *buffer = malloc(65536);
-    if (!buffer) {
-        fclose(in);
-        fclose(out);
-        unlink(temp);
-        return false;
-    }
-    size_t n;
-    bool ok = true;
-    while ((n = fread(buffer, 1, 65536, in)))
-        if (fwrite(buffer, 1, n, out) != n) {
-            ok = false;
-            break;
-        }
-    if (ferror(in))
-        ok = false;
-    free(buffer);
-    fclose(in);
-    if (fflush(out) || fsync(fileno(out)))
-        ok = false;
-    if (fclose(out))
-        ok = false;
-    if (ok && rename(temp, SL_SHORTCUT_PATH))
-        ok = false;
-    if (!ok)
-        unlink(temp);
-    return ok;
+    return sl_update_is_switchplay_nro(SL_SHORTCUT_PATH, NULL);
 }
 static Result database_empty(NcmContentMetaDatabase *db, bool *empty) {
     NcmContentMetaKey key;

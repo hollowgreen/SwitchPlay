@@ -792,13 +792,16 @@ static void actionable_settings(void) {
     sl_ui_tick(&m, m.now + 220);
     assert(!strcmp(m.layout.controls[0].value, "20 Mbps"));
     settings_category(&m, SL_OPEN_APP_SETTINGS);
-    /* SwitchPlay test deliberately excludes upstream update and HOME installer from UI. */
+    /* SwitchPlay exposes manual GitHub updates and an optional HOME installer. */
     assert(m.layout.controls[0].action == SL_OPEN_LANGUAGE);
     assert(m.layout.controls[1].action == SL_OPEN_GUIDE_KEY);
     for (int i = 0; i < m.layout.count; ++i) {
         assert(m.layout.controls[i].action != SL_UPDATE_CHECK);
-        assert(m.layout.controls[i].action != SL_OPEN_SHORTCUT);
     }
+    bool shortcut_visible = false;
+    for (int i = 0; i < m.layout.count; ++i)
+        if (m.layout.controls[i].action == SL_OPEN_SHORTCUT) shortcut_visible = true;
+    assert(shortcut_visible);
     sl_ui_action(&m, SL_UPDATE_CHECK, 0);
     assert(!m.update_check && sl_ui_take_command(&m, &command) && m.cue == SL_CUE_TOGGLE);
     sl_ui_connected(&m);

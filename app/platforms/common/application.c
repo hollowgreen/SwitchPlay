@@ -21,8 +21,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#if NSL_DIAGNOSTICS && defined(__SWITCH__)
+#if defined(__SWITCH__)
 #include <switch.h>
+#endif
+#if NSL_DIAGNOSTICS && defined(__SWITCH__)
 #include "../switch/system_buttons_probe.h"
 #endif
 #if NSL_DIAGNOSTICS
@@ -42,6 +44,9 @@ typedef struct application {
     int argc;
     char **argv;
     bool http_global;
+#if defined(__SWITCH__)
+    bool shortcut_exit_locked;
+#endif
     sl_debug_snapshot debug;
     sl_app_lifecycle lifecycle;
     sl_command replacement;
@@ -99,8 +104,15 @@ static void remote_input(const sl_input_event *input, void *context) {
 }
 static void runtime_events(application *a) {
     sl_runtime_event e;
-    while (sl_runtime_poll(a->runtime, &e))
+    while (sl_runtime_poll(a->runtime, &e)) {
+#if defined(__SWITCH__)
+        if (e.type == SL_EVENT_SHORTCUT && a->shortcut_exit_locked) {
+            appletUnlockExit();
+            a->shortcut_exit_locked = false;
+        }
+#endif
         sl_ui_runtime_event(&a->ui, &e);
+    }
     sl_network_test_view test;
     if (sl_runtime_network_test(a->runtime, &test))
         sl_ui_network_test(&a->ui, &test);
@@ -198,6 +210,26 @@ static void lifecycle_facts(application *a) {
         sl_ui_error(&a->ui, sl_tr(SL_T_BUSY));
 }
 static bool command(application *a, const sl_command *cmd) {
+    if (cmd->type == SL_CMD_SHORTCUT) {
+        if (a->lifecycle.phase != SL_APP_IDLE) return false;
+#if defined(__SWITCH__)
+        if (a->shortcut_exit_locked || R_FAILED(appletLockExit())) {
+            sl_runtime_event e = {.type = SL_EVENT_SHORTCUT, .generation = a->ui.generation};
+            snprintf(e.text, sizeof(e.text), "%s", sl_tr(SL_T_SHORTCUT_FAILED));
+            sl_ui_runtime_event(&a->ui, &e);
+            return true;
+        }
+        a->shortcut_exit_locked = true;
+        bool accepted = submit_runtime(a, cmd, &a->ui.store);
+        if (!accepted) {
+            appletUnlockExit();
+            a->shortcut_exit_locked = false;
+        }
+        return accepted;
+#else
+        return submit_runtime(a, cmd, &a->ui.store);
+#endif
+    }
     if (cmd->type == SL_CMD_CHECK_UPDATE) {
         /* Explicit click only. A completed worker waits idle, and is joined
          * before creating a fresh check, so retries never use a stale offer. */
@@ -520,6 +552,9 @@ int sl_application_run(int argc, char **argv) {
     sl_artwork_destroy(a->artwork);
     sl_updater_destroy(a->updater);
     sl_runtime_destroy(a->runtime);
+#if defined(__SWITCH__)
+    if (a->shortcut_exit_locked) appletUnlockExit();
+#endif
     sl_log(sl_system_dns_finish() ? "cleanup: DNS scopes=0 sockets=0"
                                  : "cleanup: DNS unmatched scopes released");
     sl_media_hooks(NULL, NULL, NULL);

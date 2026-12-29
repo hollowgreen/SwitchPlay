@@ -198,12 +198,18 @@ int main(void) {
     char temp[] = "/tmp/nsl-shortcut-XXXXXX";
     assert(mkdtemp(temp) && !chdir(temp));
     assert(!mkdir("sdmc:", 0700));
-    FILE *f = fopen("sdmc:/source.nro", "wb");
+    assert(!mkdir("sdmc:/switch", 0700));
+    assert(!mkdir("sdmc:/switch/switchplay", 0700));
+    FILE *f = fopen(SL_SHORTCUT_PATH, "wb");
     assert(f);
-    unsigned char nro[128] = {0};
+    unsigned char nro[128 + 40 + 512] = {0};
     memcpy(nro + 16, "NRO0", 4);
     nro[24] = 128;
-    assert(fwrite(nro, 1, 128, f) == 128);
+    memcpy(nro + 128, "ASET", 4);
+    nro[128 + 24] = 40; /* NACP offset */
+    nro[128 + 33] = 2;   /* NACP size 512 */
+    memcpy(nro + 128 + 40, "Switch Play Oficial V1", 22);
+    assert(fwrite(nro, 1, sizeof(nro), f) == sizeof(nro));
     fclose(f);
     char *argv[] = {"sdmc:/source.nro"};
     sl_shortcut_source(1, argv);
@@ -230,11 +236,10 @@ int main(void) {
         assert(!live && !content && !metadata && !home);
     }
     conflict = 0;
-    unlink("sdmc:/source.nro");
+    unlink(SL_SHORTCUT_PATH);
     assert(sl_shortcut_install(detail, sizeof(detail)) == SL_T_SHORTCUT_NRO_REQUIRED);
     assert(!live && !content && !metadata && !home);
-    unlink(SL_SHORTCUT_PATH);
-    rmdir("sdmc:/switch/nsteamlink");
+    rmdir("sdmc:/switch/switchplay");
     rmdir("sdmc:/switch");
     rmdir("sdmc:");
     chdir("/");

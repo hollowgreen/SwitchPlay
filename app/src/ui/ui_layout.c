@@ -331,6 +331,7 @@ void sl_ui_layout(sl_ui_model *m) {
                                                                : SL_T_GUIDE_KEY_OFF));
             row(l, 2, sl_tr(SL_T_UPDATE_CHECK), SL_MANUAL_UPDATE, 0);
             l->controls[l->count - 1].disabled = m->update_succeeded;
+            row(l, 3, sl_tr(SL_T_SHORTCUT_QUESTION), SL_OPEN_SHORTCUT, 0);
             break;
         case SL_GUIDE_KEY:
             strcpy(l->title, sl_tr(SL_T_GUIDE_KEY));

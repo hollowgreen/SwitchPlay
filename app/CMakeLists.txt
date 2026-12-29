@@ -1497,7 +1497,7 @@ if(NSL_PLATFORM STREQUAL "desktop")
     add_executable(nsl-shortcut-install-tests tests/test_shortcut_install.c platforms/switch/shortcut.c
         platforms/common/shortcut_package.c "${CMAKE_CURRENT_BINARY_DIR}/shortcut_fixture.c")
     target_include_directories(nsl-shortcut-install-tests PRIVATE tests/shortcut_fakes platforms/common)
-    target_link_libraries(nsl-shortcut-install-tests PRIVATE nsl_ui OpenSSL::Crypto)
+    target_link_libraries(nsl-shortcut-install-tests PRIVATE nsl_ui nsl_updater OpenSSL::Crypto)
     target_compile_options(nsl-shortcut-install-tests PRIVATE -Wall -Wextra -UNDEBUG)
     add_test(NAME nsl-shortcut-install COMMAND nsl-shortcut-install-tests)
     add_library(nsl-preflight-entry OBJECT src/main.c)
